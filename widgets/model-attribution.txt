@@ -1,0 +1,17 @@
+VoiceDent — 3D model attribution
+
+BodyParts3D, © The Database Center for Life Science.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+
+The model is derived from Dental Scope by Yoseph and contributors.
+https://dental-scope.com/credits/
+https://github.com/Yoosseph/dental-scope/blob/0eb603bb44022018a5fe95aa6bf06c15bee8c761/public/models/core.glb
+
+VoiceDent removed the sinus meshes, simplified and compressed the geometry,
+and added FDI identifiers and anatomical landmarks from the source manifest.
+This derivative model is licensed under CC BY-SA 2.1 Japan.
+https://creativecommons.org/licenses/by-sa/2.1/jp/
+
+This widget uses a rendered two-view plate of the same model and projected
+FDI crown boundaries, under the same CC BY-SA 2.1 Japan terms. The source
+GLB and unmodified distribution are preserved in GitHub PR #11.
