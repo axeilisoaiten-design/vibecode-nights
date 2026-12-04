@@ -4,6 +4,7 @@ import type { z } from "zod";
 import manifest from "./voiceos.integration.json";
 import type { ChartState } from "./src/domain";
 import { inputs } from "./src/inputs";
+import { chartGlance } from "./src/render";
 import { ChartError, currentChart, markTooth, undoLast } from "./src/state";
 
 const server = new McpServer({ name: manifest.id, version: manifest.version });
@@ -16,7 +17,11 @@ function register<Name extends keyof typeof inputs>(
   server.registerTool(name, { title, description, inputSchema: inputs[name] }, (args) => {
     try {
       const { teeth, last_changed } = handler(args);
-      return { content: [{ type: "text", text: JSON.stringify({ teeth, last_changed }) }] };
+      const chart = { teeth, last_changed };
+      return {
+        content: [{ type: "text", text: JSON.stringify(chart) }],
+        structuredContent: chartGlance(chart),
+      };
     } catch (error) {
       if (!(error instanceof ChartError)) throw error;
       return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: error.message }) }] };

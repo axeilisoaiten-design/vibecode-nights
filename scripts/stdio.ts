@@ -17,7 +17,7 @@ export const demoFindings = [
 
 const requestOptions = { timeout: 5000 };
 type ToolName = "mark_tooth" | "get_chart" | "undo_last" | "finish_visit";
-type DemoResponse = { chart: Pick<ChartState, "teeth" | "last_changed"> };
+type DemoResponse = { chart: Pick<ChartState, "teeth" | "last_changed">; widgetHtml: string };
 
 export async function withDemoClient<T>(run: (demo: {
   client: () => Client;
@@ -48,9 +48,22 @@ export async function withDemoClient<T>(run: (demo: {
     const [chart] = result.content;
     assert.equal(chart?.type, "text");
     assert.equal(typeof chart?.text, "string");
-    const parsed: DemoResponse = { chart: JSON.parse(chart.text) };
-    assert.deepEqual(Object.keys(parsed.chart).sort(), ["last_changed", "teeth"]);
-    return parsed;
+    const parsed: DemoResponse["chart"] = JSON.parse(chart.text);
+    assert.deepEqual(Object.keys(parsed).sort(), ["last_changed", "teeth"]);
+
+    const glance = result.structuredContent?._voiceos_glance as {
+      blocks: { type: string; html: string; height: number; label: string }[];
+    };
+    assert.deepEqual(glance?.blocks.map(({ type }) => type), ["widget"], name);
+    const [widget] = glance.blocks;
+    assert.equal(widget.label, "Зубная формула");
+    assert.ok(widget.height >= 60 && widget.height <= 420);
+    assert.match(widget.html, /^<!doctype html>/);
+    assert.match(widget.html, /voiceos:resize/);
+    const snapshot = widget.html.match(/<script type="application\/json" id="chart-data">([^<]+)<\/script>/);
+    assert.ok(snapshot, name);
+    assert.deepEqual(JSON.parse(snapshot[1]), parsed);
+    return { chart: parsed, widgetHtml: widget.html };
   }
 
   try {
