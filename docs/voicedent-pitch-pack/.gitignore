@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+.chrome-tmp/
+__pycache__/
+*.pyc
+.venv/
+*.key
+*.pem
+.git-cred.txt
+*.token
+dist/
