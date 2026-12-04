@@ -27,7 +27,7 @@ bun test
 bun run smoke
 ```
 
-Smoke поднимает MCP по stdio с временным файлом состояния. При обычном запуске карта хранится в `~/.voicedent-team/state.json`. Для отдельного прогона задайте путь к пустому файлу через `DENTAL_VOICE_CHART_STATE_FILE`.
+Smoke поднимает MCP по stdio с временным файлом состояния. При обычном запуске карта хранится в `~/.voicedent-team/state.json`. Для отдельного прогона задайте путь к ещё не созданному файлу через `DENTAL_VOICE_CHART_STATE_FILE`.
 
 ## VoiceOS 0.1.45
 
