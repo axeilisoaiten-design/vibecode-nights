@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
-import type { ChartState } from "./domain";
+import type { Chart } from "./domain";
 
-type ChartSnapshot = Pick<ChartState, "teeth" | "last_changed">;
+interface ChartSnapshot {
+  teeth: Chart;
+  last_changed: string | readonly string[] | null;
+}
 
 const chartTemplate = readFileSync(new URL("../widgets/chart.html", import.meta.url), "utf8");
 
-export function chartGlance(snapshot: ChartSnapshot) {
-  const json = JSON.stringify(snapshot).replaceAll("<", "\\u003c");
+export function chartGlance({ teeth, last_changed }: ChartSnapshot) {
+  const json = JSON.stringify({ teeth, last_changed }).replaceAll("<", "\\u003c");
   const html = chartTemplate.replace('id="chart-data">{}</script>', () => `id="chart-data">${json}</script>`);
 
   return {

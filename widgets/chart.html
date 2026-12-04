@@ -188,10 +188,12 @@
     window.renderChart = function renderChart(data) {
       const teeth = readTeeth(data);
       const lastChanged = data?.last_changed;
+      const changed = new Set((Array.isArray(lastChanged) ? lastChanged : [lastChanged])
+        .filter(fdi => FDI_NUMBERS.has(fdi)));
 
       for (const [fdi, { tooth, mark }] of toothElements) {
         const status = teeth[fdi];
-        const isChanged = fdi === lastChanged;
+        const isChanged = changed.has(fdi);
         const label = `${fdi} · ${STATUS_LABELS[status] ?? UNMARKED_LABEL}`;
         tooth.dataset.status = status ?? 'unmarked';
         mark.textContent = STATUS_MARKS[tooth.dataset.status];
@@ -200,8 +202,9 @@
         tooth.setAttribute('aria-label', isChanged ? `${label}, последнее изменение` : label);
       }
 
-      lastUpdate.hidden = !FDI_NUMBERS.has(lastChanged);
-      lastUpdate.textContent = lastUpdate.hidden ? '' : `Последнее изменение · зуб ${lastChanged}`;
+      lastUpdate.hidden = changed.size === 0;
+      const description = changed.size === 1 ? 'Последнее изменение · зуб' : 'Последние изменения · зубы';
+      lastUpdate.textContent = changed.size ? `${description} ${[...changed].join(', ')}` : '';
     };
 
     const snapshot = document.querySelector('#chart-data');
