@@ -23,32 +23,31 @@
     }
     .tooth { --tint: #e5dfce; --line: #ded7c9; }
     .tooth[data-status="healthy"] { --tint: #8ad2a4; --line: #237853; }
-    .tooth[data-status="caries"] { --tint: #f0a954; --line: #a34a08; }
+    .tooth[data-status="caries"] { --tint: #ffb82e; --line: #8d4006; }
     .tooth[data-status="filling"] { --tint: #8cc4f0; --line: #245d9c; }
     .tooth[data-status="crown"] { --tint: #c2a9eb; --line: #664a9a; }
     .tooth[data-status="pulpitis"] { --tint: #f495ac; --line: #aa2c57; }
-    .tooth[data-status="extraction"] { --tint: #f89584; --line: #ac371b; }
+    .tooth[data-status="extraction"] { --tint: #e3455c; --line: #80132f; }
     .tooth[data-status="missing"] { --tint: #623e49; --line: #eac7c9; }
     .crown { filter: url(#tooth-shadow); }
     .tint { fill: var(--tint); opacity: 0; transition: opacity 210ms ease; }
     [data-status]:not([data-status="unmarked"]) .tint { opacity: .63; }
+    .tooth.is-changed[data-status="caries"] .tint,
+    .tooth.is-changed[data-status="extraction"] .tint { opacity: .76; }
     [data-status="missing"] .crown, [data-status="missing"] .anatomy { opacity: .2; }
     [data-status="missing"] .tint { opacity: .88; }
     [data-status="missing"] .border { opacity: 1; stroke-dasharray: 2 2; }
-    .border, .halo {
+    .border, .highlight use {
       fill: none; stroke-linejoin: round; pointer-events: none;
       vector-effect: non-scaling-stroke;
     }
-    .border { stroke: var(--line); stroke-width: 1.1px; opacity: 0; }
+    .border { stroke: var(--line); stroke-width: 1.4px; opacity: 0; transition: opacity 250ms ease; }
     [data-status]:not([data-status="unmarked"]) .border { opacity: 1; }
-    .halo { stroke: #fffdf6; stroke-width: 3px; opacity: 0; transition: opacity 210ms ease; }
-    .is-changed .halo { opacity: 1; animation: highlight 550ms ease-out both; }
-    .is-changed .border { opacity: 1; stroke-width: 1.5px; }
-    @keyframes highlight {
-      from { opacity: .15; }
-      50% { opacity: .6; }
-      to { opacity: 1; }
-    }
+    .highlight { opacity: 0; transition: opacity 300ms ease; pointer-events: none; }
+    .highlight-rim { stroke: #351c23; stroke-width: 5.2px; }
+    .highlight-inner { stroke: #fffaf0; stroke-width: 2.8px; }
+    .is-changed .highlight { opacity: 1; }
+    .mounting .highlight { opacity: 0; }
     #last-update { margin: 6px 0 0; font-size: 12px; font-weight: 650; color: #48344a; }
     #findings {
       list-style: none; display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0; padding: 0;
@@ -56,7 +55,7 @@
     }
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) {
-      .tooth * { transition: none; animation: none !important; }
+      .tooth * { transition: none; }
     }
   </style>
 </head>
@@ -64,7 +63,7 @@
   <main>
     <h1>Зубные дуги</h1>
     <figure>
-      <svg viewBox="58 11 384 400" xmlns="http://www.w3.org/2000/svg" aria-label="Верхняя и нижняя челюсти со стороны врача">
+      <svg class="mounting" viewBox="58 11 384 400" xmlns="http://www.w3.org/2000/svg" aria-label="Верхняя и нижняя челюсти со стороны врача">
         <defs>
           <radialGradient id="mouth" cx="50%" cy="48%" r="62%">
             <stop stop-color="#251722"/>
@@ -210,13 +209,18 @@
             role: 'img'
           });
           const title = svg('title');
+          const highlight = svg('g', { class: 'highlight' });
+          highlight.append(
+            svg('use', { href: `#${shape}`, class: 'highlight-rim' }),
+            svg('use', { href: `#${shape}`, class: 'highlight-inner' })
+          );
           tooth.append(
             title,
             svg('use', { href: `#${shape}`, class: 'crown', fill: 'url(#enamel)' }),
             svg('use', { href: `#${shape}`, class: 'tint' }),
             svg('use', { href: `#${shape}-detail`, class: 'anatomy' }),
-            svg('use', { href: `#${shape}`, class: 'halo' }),
-            svg('use', { href: `#${shape}`, class: 'border' })
+            svg('use', { href: `#${shape}`, class: 'border' }),
+            highlight
           );
           parent.append(tooth);
           teethByFdi.set(fdi, { tooth, title });
@@ -258,6 +262,8 @@
     };
 
     window.renderChart(JSON.parse(document.querySelector('#chart-data').textContent));
+    const illustration = document.querySelector('svg');
+    requestAnimationFrame(() => requestAnimationFrame(() => illustration.classList.remove('mounting')));
     const chart = document.querySelector('main');
     if (parent !== window) new ResizeObserver(() => {
       const height = Math.ceil(chart.getBoundingClientRect().height);
