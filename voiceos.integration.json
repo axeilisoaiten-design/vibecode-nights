@@ -100,7 +100,7 @@
     {
       "name": "finish_visit",
       "title": "Закончить приём",
-      "description": "Call to return the final dental chart when the dentist finishes the exam. «Закончи приём», «Заверши осмотр», «Итог приёма».",
+      "description": "Call to show a preliminary review of the current dental chart. This does not save a completed visit. «Закончи приём», «Заверши осмотр», «Итог приёма».",
       "inputSchema": {
         "type": "object",
         "properties": {},

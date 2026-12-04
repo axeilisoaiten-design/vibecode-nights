@@ -52,13 +52,14 @@ export async function withDemoClient<T>(run: (demo: {
     };
     assert.deepEqual(glance?.blocks.map(({ type }) => type), ["widget"], name);
     const [widget] = glance.blocks;
-    assert.equal(widget.label, "Зубная формула");
+    assert.equal(widget.label, name === "finish_visit" ? "Итоги приёма" : "Зубная формула");
     assert.ok(widget.height >= 60 && widget.height <= 420);
     assert.match(widget.html, /^<!doctype html>/);
     assert.match(widget.html, /voiceos:resize/);
     const snapshot = widget.html.match(/<script type="application\/json" id="chart-data">([^<]+)<\/script>/);
     assert.ok(snapshot, name);
-    assert.deepEqual(JSON.parse(snapshot[1]), { teeth: parsed.teeth, last_changed: parsed.last_changed });
+    const expected = name === "finish_visit" ? parsed : { teeth: parsed.teeth, last_changed: parsed.last_changed };
+    assert.deepEqual(JSON.parse(snapshot[1]), expected);
     return { chart: parsed, widgetHtml: widget.html };
   }
 

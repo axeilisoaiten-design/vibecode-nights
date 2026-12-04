@@ -44,3 +44,18 @@ test("the card confirms a successful start, batch and undo in Russian", async ()
     expect(undo.chart).toEqual(start.chart);
   });
 });
+
+test("finish_visit shows a preliminary plan from the current chart without saving an archive", async () => {
+  await withDemoClient(async ({ call, stateFile }) => {
+    await call("start_patient", { name: "Иванов" });
+    const batch = await call("mark_tooth", {
+      teeth: [{ tooth: 36, status: "caries" }, { tooth: 46, status: "extraction" }],
+    });
+    const persisted = await Bun.file(stateFile).text();
+    const finish = await call("finish_visit");
+    expect(finish.chart).toEqual(batch.chart);
+    expect(finish.widgetHtml.includes("window.renderPlan =")).toBe(true);
+    expect(finish.widgetHtml).toContain('id="visit-saved" class="save-badge" role="status" hidden');
+    expect(await Bun.file(stateFile).text()).toBe(persisted);
+  });
+});

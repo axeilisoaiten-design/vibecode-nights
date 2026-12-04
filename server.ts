@@ -4,7 +4,7 @@ import type { z } from "zod";
 import manifest from "./voiceos.integration.json";
 import { STATUS_LABELS } from "./src/domain";
 import { inputs } from "./src/inputs";
-import { chartGlance } from "./src/render";
+import { chartGlance, planGlance } from "./src/render";
 import { ChartError, exportChart, markTooth, startPatient, undoLast } from "./src/state";
 import type { SavedChart } from "./src/state";
 
@@ -19,7 +19,7 @@ function register<Name extends keyof typeof inputs>(
     try {
       const { snapshot, confirmation } = handler(args);
       const { teeth, last_changed } = snapshot;
-      const glance = chartGlance({ teeth, last_changed }, confirmation);
+      const glance = name === "finish_visit" ? planGlance(snapshot) : chartGlance({ teeth, last_changed }, confirmation);
       return {
         content: [
           { type: "text", text: JSON.stringify(snapshot) },
