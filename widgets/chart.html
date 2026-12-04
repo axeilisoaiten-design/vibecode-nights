@@ -109,7 +109,7 @@
       </div>
     </section>
 
-    <p id="last-update" class="last-update" role="status" hidden></p>
+    <p id="last-update" class="last-update" role="status" hidden><!-- chart-confirmation --></p>
     <ul class="legend" role="list" aria-label="Легенда статусов"></ul>
   </main>
 
@@ -185,7 +185,7 @@
     }
 
     const lastUpdate = document.querySelector('#last-update');
-    window.renderChart = function renderChart(data) {
+    window.renderChart = function renderChart(data, confirmation = '') {
       const teeth = readTeeth(data);
       const lastChanged = data?.last_changed;
       const changed = new Set((Array.isArray(lastChanged) ? lastChanged : [lastChanged])
@@ -202,13 +202,13 @@
         tooth.setAttribute('aria-label', isChanged ? `${label}, последнее изменение` : label);
       }
 
-      lastUpdate.hidden = changed.size === 0;
+      lastUpdate.hidden = !confirmation && changed.size === 0;
       const description = changed.size === 1 ? 'Последнее изменение · зуб' : 'Последние изменения · зубы';
-      lastUpdate.textContent = changed.size ? `${description} ${[...changed].join(', ')}` : '';
+      lastUpdate.textContent = confirmation || (changed.size ? `${description} ${[...changed].join(', ')}` : '');
     };
 
     const snapshot = document.querySelector('#chart-data');
-    window.renderChart(JSON.parse(snapshot.textContent));
+    window.renderChart(JSON.parse(snapshot.textContent), lastUpdate.textContent);
 
     const chart = document.querySelector('main');
     if (parent !== window) new ResizeObserver(() => {

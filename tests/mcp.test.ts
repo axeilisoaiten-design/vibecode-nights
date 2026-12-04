@@ -27,3 +27,20 @@ test("get_chart and finish_visit return the same chart without creating a visit"
     expect(await Bun.file(stateFile).exists()).toBe(false);
   });
 });
+
+test("the card confirms a successful start, batch and undo in Russian", async () => {
+  await withDemoClient(async ({ call }) => {
+    const start = await call("start_patient", { name: "Иванов" });
+    expect(start.widgetHtml).toContain("Новый осмотр начат.");
+    const teeth = [{ tooth: 36, status: "caries" }, { tooth: 46, status: "extraction" }];
+    const batch = await call("mark_tooth", { teeth });
+    expect(batch.widgetHtml).toContain("Отмечено: 36 — кариес, 46 — к удалению.");
+    expect(batch.chart.teeth).toEqual({ 36: "caries", 46: "extraction" });
+    const repeated = await call("mark_tooth", { teeth });
+    expect(repeated.chart).toEqual(batch.chart);
+    expect(repeated.widgetHtml).toContain("Эти отметки уже есть в карте.");
+    const undo = await call("undo_last");
+    expect(undo.widgetHtml).toContain("Последнее изменение отменено.");
+    expect(undo.chart).toEqual(start.chart);
+  });
+});

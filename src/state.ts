@@ -104,7 +104,7 @@ export function startPatient(name?: string): SavedChart {
   return next;
 }
 
-export function markTooth(findings: FindingInput[]): SavedChart {
+export function markTooth(findings: FindingInput[]) {
   const batch = new Map<ToothNumber, FindingInput>();
   for (const item of findings) {
     const tooth = validateTooth(item.tooth);
@@ -122,14 +122,14 @@ export function markTooth(findings: FindingInput[]): SavedChart {
     last_changed.push(`${tooth}`);
     applied.push(item);
   }
-  if (!applied.length) return saved;
+  if (!applied.length) return { snapshot: saved, applied };
 
   const next = {
     ...current, teeth, last_changed,
     history: [...history.slice(-19), { ...current, findings: applied }],
   };
   save(next);
-  return next;
+  return { snapshot: next, applied };
 }
 
 export function undoLast(): SavedChart {
