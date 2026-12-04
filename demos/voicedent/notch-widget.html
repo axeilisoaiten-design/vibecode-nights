@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Зубная формула VoiceDent</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --surface: #191c20;
+      --text: #f1f2ef;
+      --muted: #a7b0b5;
+      --cell: #25292d;
+      --line: #39434a;
+      --accent: #a7d6c6;
+      --unmarked: #79868e;
+      --status-ink: #11181d;
+      --healthy: #e5ebf0;
+      --caries: #ffbf35;
+      --filling: #69b0ff;
+      --crown: #ba9aff;
+      --extraction: #ff6d79;
+      --missing: #8996a5;
+      --pulpitis: #ff87c4;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --surface: #f4f6f5;
+      --text: #1c2624;
+      --muted: #4a5b56;
+      --cell: #e6ebe8;
+      --line: #bcc9c3;
+      --accent: #28644f;
+      --unmarked: #65746b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: transparent; font: 500 13px/1.35 -apple-system, system-ui, sans-serif; color: var(--text); }
+    main { background: var(--surface); padding: 12px 10px 11px; border-radius: var(--k-radius); }
+    header { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; margin-bottom: 9px; }
+    h1 { margin: 0; font-size: 13px; font-weight: 720; }
+    header span { font-size: 11px; white-space: nowrap; color: var(--muted); }
+    p { margin: 8px 0 0; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+    .arch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .arch + .arch { margin-top: 5px; }
+    .half { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+    .tooth { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 23px; border: 1px solid var(--line); border-radius: 3px; background: var(--cell); font-size: clamp(8px, 2.8vw, 11px); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tooth:not([data-status="unmarked"]) { color: var(--status-ink); background: var(--tone); border-color: var(--tone); }
+    .tooth[data-status="unmarked"] { color: var(--muted); background: transparent; }
+    .tooth[data-status="missing"] { border-color: var(--status-ink); border-style: dashed; }
+    .tooth[data-last="true"] { box-shadow: inset 0 0 0 1px var(--status-ink); }
+    .tooth[data-last="true"]::after { content: ""; width: 7px; height: 2px; border-radius: 2px; background: var(--status-ink); }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Зубная формула</h1><span>VoiceDent</span></header>
+    <div id="chart" role="group" aria-label="32 постоянных зуба по FDI"></div>
+    <p id="last" aria-live="polite"></p>
+  </main>
+  <script>
+    const jaws = [
+      [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28],
+      [48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38],
+    ];
+    const labels = {
+      unmarked:"Не отмечен", healthy:"Здоров", caries:"Кариес", filling:"Пломба", crown:"Коронка",
+      extraction:"Под удаление", missing:"Отсутствует", pulpitis:"Пульпит / эндо",
+    };
+    const chart = document.getElementById("chart");
+    const last = document.getElementById("last");
+    function render(data) {
+      const teeth = data?.teeth ?? {};
+      const lastChanged = String(data?.last_changed ?? "");
+      chart.replaceChildren(...jaws.map((codes, index) => {
+        const row = document.createElement("div");
+        row.className = "arch";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", index === 0 ? "Верхняя челюсть" : "Нижняя челюсть");
+        for (const halfCodes of [codes.slice(0, 8), codes.slice(8)]) {
+          const half = document.createElement("div");
+          half.className = "half";
+          for (const fdi of halfCodes) {
+            const tooth = document.createElement("span");
+            const status = Object.hasOwn(labels, teeth[fdi]) ? teeth[fdi] : "unmarked";
+            tooth.className = "tooth";
+            tooth.dataset.fdi = fdi;
+            tooth.dataset.status = status;
+            tooth.dataset.last = String(fdi) === lastChanged && status !== "unmarked";
+            tooth.style.setProperty("--tone", "var(--" + status + ")");
+            tooth.textContent = fdi;
+            tooth.title = fdi + " · " + labels[status];
+            const label = document.createElement("span");
+            label.textContent = ", " + labels[status].toLowerCase();
+            label.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+            tooth.append(label);
+            half.append(tooth);
+          }
+          row.append(half);
+        }
+        return row;
+      }));
+      const recent = chart.querySelector('[data-last="true"]');
+      last.textContent = recent ? "Последняя отметка · " + recent.title
+        : chart.querySelector('[data-status]:not([data-status="unmarked"])') ? "Формула осмотра" : "Отметок пока нет";
+    }
+
+    addEventListener("message", (event) => {
+      if (event.source !== parent || event.data?.type !== "voiceos:init") return;
+      document.documentElement.dataset.theme = event.data.theme?.mode === "light" ? "light" : "dark";
+      if (Number.isFinite(event.data.radius)) document.documentElement.style.setProperty("--k-radius", event.data.radius + "px");
+      render(event.data.data);
+    });
+    const surface = document.querySelector("main");
+    if (parent !== window) new ResizeObserver(() => {
+      const height = Math.ceil(surface.getBoundingClientRect().height);
+      if (!document.hidden && surface.offsetWidth && height >= 8) parent.postMessage({ type: "voiceos:resize", height }, "*");
+    }).observe(surface);
+    render(null);
+  </script>
+</body>
+</html>

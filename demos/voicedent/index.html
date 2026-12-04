@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Интерактивная 3D-модель постоянного прикуса с одонтограммой FDI." />
+    <title>3D-одонтограмма VoiceDent</title>
+    <link rel="describedby" href="./model-attribution.txt" />
+    <link rel="icon" href="./assets/mark-7xlZRDOE.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/index-I4FP8mGT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DuuAMJSN.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <a class="brand" href="./" aria-label="VoiceDent, главная">
+          <img src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20width='36'%20height='36'%20viewBox='0%200%2036%2036'%3e%3crect%20x='1'%20y='1'%20width='34'%20height='34'%20rx='9'%20fill='%23a7d6c6'/%3e%3cpath%20d='M7.5%2018h4l2.8-6.5%203.6%2013%203.6-13%202.9%206.5h4.1'%20fill='none'%20stroke='%23172a24'%20stroke-linecap='round'%20stroke-linejoin='round'%20stroke-width='1.85'/%3e%3c/svg%3e" alt="" width="34" height="34" />
+          <span>VoiceDent</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section id="visit-start" class="visit-start" aria-labelledby="start-title">
+        <h1 id="start-title">Начало приёма</h1>
+        <button class="visit-action" id="start-visit" type="button">Начать приём</button>
+      </section>
+      <div id="visit" hidden>
+      <div id="exam-content">
+      <div class="intro">
+        <div>
+          <h1 id="visit-title" tabindex="-1">Активный осмотр</h1>
+          <p id="visit-subtitle">Зубная формула постоянного прикуса</p>
+        </div>
+        <button class="visit-action" id="finish-visit" type="button" data-tool="finish_visit">Завершить приём</button>
+      </div>
+
+      <noscript><p class="notice">Для интерактивной 3D-модели включите JavaScript.</p></noscript>
+      <section class="command-panel" aria-label="Последняя команда">
+        <div class="last-command" aria-live="polite" aria-atomic="true">
+          <span id="command-label">Последняя команда</span>
+          <strong id="command-text">Команд пока нет</strong>
+        </div>
+        <div class="demo-controls" id="demo-controls">
+          <div class="demo-marks" id="demo-marks" role="group" aria-label="Примеры голосовых команд"></div>
+          <div class="demo-utilities" role="group" aria-label="Действия с формулой">
+            <button type="button" class="quiet-button" data-tool="get_chart">Показать формулу</button>
+            <button type="button" class="quiet-button" data-tool="undo_last" disabled>Отменить отметку</button>
+          </div>
+        </div>
+      </section>
+      <div class="studio">
+        <section class="stage" aria-label="3D-модель челюстей" data-phase="loading">
+          <div class="stage-viewport" id="viewport"></div>
+          <div class="tooth-marker" id="tooth-marker" aria-hidden="true" hidden>
+            <span class="marker-stem"></span><span class="marker-label" id="marker-label"></span>
+          </div>
+          <div class="last-mark" id="last-mark" hidden></div>
+          <div class="stage-top">
+            <div class="segments" role="group" aria-label="Ракурс камеры">
+              <button type="button" data-view="overview" aria-pressed="true" disabled>Обзор</button>
+              <button type="button" data-view="front" aria-pressed="false" disabled>Спереди</button>
+              <button type="button" data-view="left" aria-pressed="false" disabled>Слева</button>
+              <button type="button" data-view="right" aria-pressed="false" disabled>Справа</button>
+            </div>
+            <div class="segments layer-controls" role="group" aria-label="Анатомический слой">
+              <button type="button" data-layer="tissue" aria-pressed="true" disabled>Дёсны</button>
+              <button type="button" data-layer="bone" aria-pressed="false" disabled>Кости</button>
+            </div>
+          </div>
+          <div class="stage-status" id="stage-status">
+            <p id="stage-message" role="status">Загружаем 3D-модель…</p>
+            <button type="button" class="quiet-button" id="retry" hidden>Повторить</button>
+          </div>
+          <div class="camera-controls" role="group" aria-label="Масштаб и кадрирование">
+            <button type="button" id="zoom-in" data-icon="plus" aria-label="Приблизить" disabled></button>
+            <button type="button" id="zoom-out" data-icon="minus" aria-label="Отдалить" disabled></button>
+            <button type="button" id="reset-camera" data-icon="frame" aria-label="Сбросить вид" disabled></button>
+          </div>
+          <div class="stage-bottom">
+            <div class="jaw-control">
+              <span class="jaw-icon" data-icon="hinge"></span>
+              <label for="opening">Раскрытие</label>
+              <input id="opening" name="opening" type="range" min="0" max="24" value="12" disabled />
+              <output id="opening-value" for="opening" aria-hidden="true">12°</output>
+            </div>
+          </div>
+        </section>
+
+        <aside class="inspector" aria-labelledby="inspector-title">
+          <div class="inspector-head">
+            <h2 id="inspector-title">Выбранный зуб</h2>
+            <div class="step-controls" role="group" aria-label="Перейти к соседнему зубу">
+              <button type="button" id="previous-tooth" data-icon="chevron-left" aria-label="Предыдущий зуб"></button>
+              <button type="button" id="next-tooth" data-icon="chevron-right" aria-label="Следующий зуб"></button>
+            </div>
+          </div>
+          <div class="tooth-summary" aria-live="polite" aria-atomic="true">
+            <div class="tooth-heading">
+              <span id="tooth-number">24</span>
+              <span class="numbering">FDI</span>
+            </div>
+            <p class="tooth-name" id="tooth-name">Первый премоляр</p>
+            <p class="tooth-location" id="tooth-location">Верхняя челюсть, левая сторона</p>
+          </div>
+          <div class="tooth-edit">
+            <label for="tooth-status">Состояние</label>
+            <div class="select-field" data-icon="chevron-down">
+              <select id="tooth-status" name="status"></select>
+            </div>
+            <label for="tooth-material">Материал</label>
+            <div class="select-field" data-icon="chevron-down">
+              <select id="tooth-material" name="material"></select>
+            </div>
+          </div>
+          <button type="button" class="focus-button" id="focus-tooth" data-icon="crosshair" disabled>Приблизить зуб</button>
+          <section class="findings" aria-labelledby="findings-title">
+            <h2 id="findings-title">Отметки осмотра <span id="findings-count">0</span></h2>
+            <p id="findings-empty">Формула пока пуста.</p>
+            <ul id="findings-list" aria-label="Отмеченные зубы"></ul>
+          </section>
+        </aside>
+
+        <section class="odontogram" aria-labelledby="chart-title">
+          <div class="chart-head">
+            <h2 id="chart-title" tabindex="-1">Одонтограмма</h2>
+            <ul class="chart-legend" id="chart-legend" aria-label="Состояния зубов"></ul>
+          </div>
+          <div id="chart"></div>
+        </section>
+      </div>
+      </div>
+      <section class="review-card" id="review-card" aria-labelledby="review-title" hidden>
+        <header class="review-header">
+          <h1 id="review-title" tabindex="-1">План лечения</h1>
+          <p id="review-patient"></p>
+        </header>
+        <div id="review-list"></div>
+        <p id="review-empty" hidden>Во время приёма отметок не добавлено.</p>
+        <div class="review-footer">
+          <p class="confirmed" id="confirmed" role="status" hidden><span aria-hidden="true">✓</span> Сохранено в карту пациента</p>
+          <p class="review-note" id="review-note"></p>
+          <button class="visit-action" id="new-patient" type="button">Новый пациент</button>
+        </div>
+      </section>
+      </div>
+    </main>
+    <dialog class="finish-dialog" id="finish-dialog" aria-labelledby="finish-title" aria-describedby="finish-summary">
+      <h2 id="finish-title">Завершить приём</h2>
+      <p id="finish-summary"></p>
+      <form method="dialog">
+        <button type="submit" class="quiet-button" value="cancel" autofocus>Отмена</button>
+        <button type="submit" class="visit-action" value="finish">Завершить</button>
+      </form>
+    </dialog>
+  </body>
+</html>

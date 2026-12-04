@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Демонстрация виджета VoiceDent</title>
+  <style>
+    :root { color-scheme: dark; font: 500 16px/1.5 system-ui, sans-serif; background: #111315; color: #f1f2ef; }
+    main { width: min(390px, calc(100% - 32px)); margin: 56px auto; }
+    h1 { font-size: 26px; letter-spacing: -.035em; margin: 8px 0; }
+    p { margin: 0 0 18px; color: #abb5ba; font-size: 14px; }
+    iframe { display: block; width: 100%; height: 123px; border: 0; }
+    label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    button, select { font: inherit; color: inherit; padding: 6px 9px; border: 1px solid #49545b; border-radius: 6px; background: #25292d; }
+    :focus-visible { outline: 2px solid #a7d6c6; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Зубная формула в Notch</h1>
+    <p>Демонстрационная карточка VoiceOS.</p>
+    <iframe title="VoiceDent Notch" sandbox="allow-scripts"></iframe>
+    <div class="controls">
+      <label>Формула <select id="example"><option value="empty">Пустая</option><option value="marked" selected>С отметками</option></select></label>
+      <button id="theme" type="button" aria-pressed="false">Светлая тема</button>
+    </div>
+    <p id="error" role="status" hidden>Не удалось открыть виджет.</p>
+  </main>
+  <script>
+    const frame = document.querySelector("iframe");
+    const example = document.getElementById("example");
+    const theme = document.getElementById("theme");
+    const fixtures = {
+      empty: { teeth: {}, last_changed: null },
+      marked: { teeth: {18:"filling", 36:"caries", 46:"extraction"}, last_changed: "18" },
+    };
+    let markup;
+    function show() { if (markup) frame.srcdoc = markup; }
+    frame.addEventListener("load", () => {
+      if (!markup) return;
+      const mode = theme.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+      frame.contentWindow.postMessage({ type: "voiceos:init", data: fixtures[example.value], theme: { mode }, radius: 20 }, "*");
+    });
+    addEventListener("message", (event) => {
+      const { type, height } = event.data ?? {};
+      if (event.source === frame.contentWindow && type === "voiceos:resize" && Number.isFinite(height)) {
+        frame.style.height = Math.min(420, Math.max(60, height)) + "px";
+      }
+    });
+    example.addEventListener("change", show);
+    theme.addEventListener("click", () => {
+      theme.setAttribute("aria-pressed", theme.getAttribute("aria-pressed") === "false");
+      show();
+    });
+    fetch("./notch-widget.html")
+      .then((response) => { if (!response.ok) throw new Error("widget"); return response.text(); })
+      .then((html) => {
+        markup = html.replace("<head>", '<head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'">');
+        show();
+      })
+      .catch(() => { document.getElementById("error").hidden = false; });
+  </script>
+</body>
+</html>
