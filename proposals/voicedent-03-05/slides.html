@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceDent · Vibe Code Nights 2</title>
+<!--
+  Белый, #1D1D1F, #6E6E73 и приглушённый бирюзовый.
+  Поля 128 px, подписи 28–30 px, основной текст 52–94 px.
+  Название раздела стоит на одной линии с названием защиты.
+  Масштабирование сцены следует шаблону claude-design deck-stage.
+-->
+<style>
+  :root { --ink: #1D1D1F; --muted: #6E6E73; --accent: #16776D; --rule: #e2e2e6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #f2f2f4; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+  h1, h2, p, blockquote, ol, figure { margin: 0; }
+  .stage { position: fixed; inset: 0 0 64px; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .canvas { width: 1920px; height: 1080px; position: relative; transform-origin: center; background: white; }
+  .slide { display: none; position: absolute; inset: 0; width: 1920px; height: 1080px; padding: 84px 128px 90px; background: #fff; }
+  .slide.active { display: block; }
+  .masthead { display: flex; justify-content: space-between; align-items: baseline; font-size: 30px; letter-spacing: -.025em; }
+  .section-name { color: var(--accent); font-weight: 650; }
+  .event { color: var(--muted); font-weight: 500; }
+  .problem .copy { position: absolute; left: 128px; top: 50%; transform: translateY(-45%); }
+  .problem h1 { font-size: 90px; line-height: 1.075; font-weight: 675; letter-spacing: -.030em; }
+  .problem p { margin-top: 40px; color: var(--muted); font-size: 56px; line-height: 1.12; letter-spacing: -.021em; }
+  .solution-grid { display: grid; grid-template-columns: minmax(0, 1fr) 720px; gap: 82px; align-items: center; min-height: 740px; margin-top: 58px; }
+  .solution h2 { font-size: 116px; line-height: .96; letter-spacing: -.042em; font-weight: 700; }
+  .solution .claim { margin-top: 28px; font-size: 60px; line-height: 1.07; letter-spacing: -.030em; font-weight: 620; }
+  .shot img { display: block; width: 720px; height: auto; border-radius: 22px; background: #111b20; }
+  .flow { display: grid; grid-template-columns: 1fr; gap: 9px; list-style: none; padding: 0; margin-top: 54px; }
+  .flow li { color: var(--ink); font-size: 34px; font-weight: 600; letter-spacing: -.024em; }
+  .flow li + li::before { content: "↓"; display: block; color: var(--accent); font-size: 27px; margin-bottom: 8px; line-height: 1; }
+  .tools { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-top: 10px; }
+  .tools code { font: 25px ui-monospace, "SF Mono", monospace; color: var(--muted); }
+  .demo .phrases { margin-top: 120px; max-width: 1664px; }
+  .demo blockquote { font-size: 69px; line-height: 1.10; font-weight: 640; letter-spacing: -.028em; padding: 42px 0; }
+  .demo blockquote + blockquote { border-top: 1px solid var(--rule); }
+  .demo blockquote:nth-child(2) { font-size: 60px; }
+  .roadmap { list-style: none; padding: 0; margin-top: 114px; }
+  .roadmap li { padding: 30px 0; font-size: 68px; letter-spacing: -.030em; line-height: 1.08; font-weight: 620; }
+  .roadmap li + li { border-top: 1px solid var(--rule); }
+  .roadmap span { display: block; margin-top: 14px; color: var(--muted); font-size: 43px; letter-spacing: -.033em; font-weight: 450; }
+  .repo { position: absolute; left: 128px; bottom: 88px; font-size: 33px; color: var(--accent); text-decoration: none; }
+  .repo:hover, .repo:focus-visible { text-decoration: underline; }
+  .cover { display: none; align-items: center; grid-template-columns: minmax(0, 1fr) 430px; gap: 74px; }
+  .cover.active { display: grid; }
+  .cover h1 { font-size: 116px; line-height: .99; letter-spacing: -.040em; font-weight: 700; }
+  .cover p { margin-top: 38px; color: var(--muted); font-size: 44px; letter-spacing: -.033em; }
+  .cover img { width: 430px; height: 430px; }
+  .chrome { position: fixed; bottom: 0; height: 64px; width: 100%; display: flex; gap: 14px; align-items: center; justify-content: center; color: var(--ink); }
+  .chrome button { min-width: 48px; min-height: 44px; border-radius: 8px; border: 1px solid var(--rule); background: white; color: var(--ink); font: inherit; font-size: 20px; cursor: pointer; }
+  .chrome button:disabled { opacity: .4; cursor: default; }
+  .counter { color: var(--muted); width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
+  .capture .stage { inset: 0; }
+  .capture .chrome { display: none; }
+  @page { size: 1920px 1080px; margin: 0; }
+  @media print {
+    html, body { height: auto; background: white; }
+    .stage, .canvas { position: static; display: block; height: auto; transform: none !important; }
+    .slide { position: relative; display: block; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .slide:nth-child(4) { break-after: auto; }
+    .slide.cover, .chrome { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="canvas" id="canvas">
+    <section class="slide active problem" aria-label="Проблема">
+      <header class="masthead"><span class="section-name">Проблема</span><span class="event">Vibe Code Nights 2 · Кейс VoiceOS</span></header>
+      <div class="copy">
+        <h1>Стоматолог на осмотре:<br>руки в перчатках, ассистента нет.</h1>
+        <p>Карту заполняют по памяти — после пациента.</p>
+      </div>
+    </section>
+    <section class="slide solution" aria-label="Решение">
+      <header class="masthead"><span class="section-name">Решение</span><span class="event">Vibe Code Nights 2 · Кейс VoiceOS</span></header>
+      <div class="solution-grid">
+        <div>
+          <h2>VoiceDent</h2>
+          <p class="claim">Врач говорит — зубная<br>формула заполняется сама.</p>
+          <ol class="flow" aria-label="Как работает VoiceDent">
+            <li>Голос</li>
+            <li>VoiceOS выбирает инструмент
+              <div class="tools"><code>mark_tooth</code><code>get_chart</code><code>undo_last</code><code>finish_visit</code></div>
+            </li>
+            <li>Схема зубов и план лечения</li>
+          </ol>
+        </div>
+        <figure class="shot"><img src="screenshot.png" width="960" height="836" alt="Карточка VoiceDent со схемой зубов и планом лечения"></figure>
+      </div>
+    </section>
+    <section class="slide demo" aria-label="Демо">
+      <header class="masthead"><span class="section-name">Демо</span><span class="event">Vibe Code Nights 2 · Кейс VoiceOS</span></header>
+      <div class="phrases">
+        <blockquote>«Новый пациент Иванов»</blockquote>
+        <blockquote>«Тридцать шестой — кариес, сорок седьмой под пломбой,<br>восемнадцатого нет, двадцать шестой пульпит»</blockquote>
+        <blockquote>«Закончи приём»</blockquote>
+      </div>
+    </section>
+    <section class="slide next-steps" aria-label="Дальше">
+      <header class="masthead"><span class="section-name">Дальше</span><span class="event">Vibe Code Nights 2 · Кейс VoiceOS</span></header>
+      <ol class="roadmap">
+        <li>Пилот в знакомой клинике:<span>замер времени на карту голосом и руками</span></li>
+        <li>Экспорт в МИС (IDENT, Dental4Windows)</li>
+        <li>Пародонтальный статус</li>
+      </ol>
+      <a class="repo" href="https://github.com/radmirbambo/voicedent">github.com/radmirbambo/voicedent</a>
+    </section>
+    <section class="slide cover" aria-label="Обложка видео">
+      <div>
+        <h1>VoiceDent —<br>голосовая<br>зубная формула</h1>
+        <p>Интеграция для VoiceOS</p>
+      </div>
+      <img src="icon.svg" width="512" height="512" alt="">
+    </section>
+  </div>
+</main>
+<nav class="chrome" aria-label="Навигация по слайдам">
+  <button id="prev" type="button" aria-label="Предыдущий слайд">←</button>
+  <span class="counter" id="counter" aria-live="polite"></span>
+  <button id="next" type="button" aria-label="Следующий слайд">→</button>
+</nav>
+<script>
+  const canvas = document.getElementById('canvas');
+  const slides = [...canvas.querySelectorAll('.slide')];
+  const counter = document.getElementById('counter');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const stage = document.querySelector('.stage');
+  const deckLength = slides.length - 1;
+  const target = new URLSearchParams(location.search).get('frame');
+  const capture = target === 'cover' || /^[1-4]$/.test(target ?? '');
+  let index = 0;
+  document.body.classList.toggle('capture', capture);
+
+  function go(to) {
+    index = Math.max(0, Math.min((capture ? slides.length : deckLength) - 1, to));
+    slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+    counter.textContent = `${index + 1} / ${deckLength}`;
+    prev.disabled = index === 0;
+    next.disabled = index >= deckLength - 1;
+  }
+
+  function fit() {
+    const scale = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1080);
+    canvas.style.transform = `scale(${scale})`;
+  }
+
+  prev.addEventListener('click', () => go(index - 1));
+  next.addEventListener('click', () => go(index + 1));
+  document.addEventListener('keydown', (event) => {
+    if (capture || event.target.closest('button, a')) return;
+    const targets = {
+      ArrowLeft: index - 1, PageUp: index - 1,
+      ArrowRight: index + 1, PageDown: index + 1, ' ': index + 1,
+      Home: 0, End: deckLength - 1,
+    };
+    if (Object.hasOwn(targets, event.key)) {
+      event.preventDefault();
+      go(targets[event.key]);
+    }
+  });
+  window.addEventListener('resize', fit);
+  go(target === 'cover' ? slides.length - 1 : capture ? Number(target) - 1 : 0);
+  fit();
+</script>
+</body>
+</html>

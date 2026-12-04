@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">VoiceDent</title>
+  <rect x="14" y="14" width="484" height="484" rx="120" fill="#fff" stroke="#E8E8EB" stroke-width="4"/>
+  <path d="M256 126c-20 0-35-20-64-20-46 0-76 35-76 79 0 31 16 53 24 83 11 41 13 119 48 119 29 0 33-98 68-98s39 98 68 98c35 0 37-78 48-119 8-30 24-52 24-83 0-44-30-79-76-79-29 0-44 20-64 20Z" fill="none" stroke="#1D1D1F" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M185 219h27l21-28 25 61 24-49 14 16h31" fill="none" stroke="#16776D" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
