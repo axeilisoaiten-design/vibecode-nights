@@ -123,6 +123,7 @@
     </section>
   </main>
 
+  <script type="application/json" id="chart-data">{}</script>
   <script>
     const QUADRANTS = [
       ['18', '17', '16', '15', '14', '13', '12', '11'],
@@ -181,10 +182,12 @@
     window.renderChart = function renderChart(data) {
       const teeth = readTeeth(data);
       const lastChanged = data?.last_changed;
+      const changedNumbers = new Set((Array.isArray(lastChanged) ? lastChanged : [lastChanged])
+        .filter(fdi => FDI_NUMBERS.has(fdi)));
 
       for (const [fdi, tooth] of toothElements) {
         const status = teeth[fdi];
-        const isChanged = fdi === lastChanged;
+        const isChanged = changedNumbers.has(fdi);
         const label = `${fdi} · ${STATUS_LABELS[status] ?? UNMARKED_LABEL}`;
         tooth.dataset.status = status ?? 'unmarked';
         tooth.classList.toggle('is-changed', isChanged);
@@ -192,8 +195,9 @@
         tooth.setAttribute('aria-label', isChanged ? `${label}, последнее изменение` : label);
       }
 
-      lastUpdate.hidden = !FDI_NUMBERS.has(lastChanged);
-      lastUpdate.textContent = lastUpdate.hidden ? '' : `Последнее изменение · зуб ${lastChanged}`;
+      const description = changedNumbers.size === 1 ? 'Последнее изменение · зуб' : 'Последние изменения · зубы';
+      lastUpdate.hidden = changedNumbers.size === 0;
+      lastUpdate.textContent = lastUpdate.hidden ? '' : `${description} ${[...changedNumbers].join(', ')}`;
     };
 
     function enableTestMode(render) {
@@ -265,7 +269,7 @@
       render(data);
     }
 
-    window.renderChart();
+    window.renderChart(JSON.parse(document.querySelector('#chart-data').textContent));
     enableTestMode(window.renderChart);
   </script>
 </body>
