@@ -5,13 +5,17 @@ import { dirname, join } from "node:path";
 import { z } from "zod";
 import { parseTooth } from "./domain";
 import type { ChartState, ToothNumber, ToothStatus } from "./domain";
-import { statuses } from "./inputs";
+import { finding, statuses } from "./inputs";
 import type { FindingInput } from "./inputs";
 
 export class ChartError extends Error {}
 
-interface SavedChart extends ChartState {
-  history: ChartState[];
+interface HistoryEntry extends ChartState {
+  findings?: FindingInput[];
+}
+
+export interface SavedChart extends ChartState {
+  history: HistoryEntry[];
 }
 
 const stateFile = process.env.DENTAL_VOICE_CHART_STATE_FILE ?? join(homedir(), ".voicedent-team", "state.json");
@@ -19,32 +23,35 @@ const fdiKey = z.string().regex(/^[1-4][1-8]$/);
 const snapshot = z.strictObject({
   patient: z.string(),
   teeth: z.record(fdiKey, statuses),
-  last_changed: fdiKey.nullable(),
+  last_changed: z.array(fdiKey),
 });
-const stateSchema = snapshot.extend({ history: z.array(snapshot) });
+const historyEntry = snapshot.extend({ findings: z.array(finding).optional() });
+const stateSchema = snapshot.extend({ history: z.array(historyEntry) });
 
 const legacyStatus = z.union([statuses, z.enum(["root_canal", "extraction_needed", "implant"])]);
 const legacySnapshot = z.object({
-  patient: z.string(),
-  date: z.string(),
+  patient: z.string().default(""),
   teeth: z.record(fdiKey, legacyStatus),
-  highlight: z.array(z.number()),
+  last_changed: z.union([fdiKey, z.array(fdiKey)]).nullable().optional(),
+  highlight: z.array(z.number()).optional(),
 });
-const legacySchema = legacySnapshot.extend({ history: z.array(legacySnapshot) });
+const legacySchema = legacySnapshot.extend({ history: z.array(legacySnapshot).default([]) });
 
-function blankChart(): ChartState {
-  return { patient: "", teeth: {}, last_changed: null };
+function blankChart(patient = ""): SavedChart {
+  return { patient, teeth: {}, last_changed: [], history: [] };
 }
 
-function migrate({ patient, teeth: oldTeeth, highlight }: z.infer<typeof legacySnapshot>): ChartState {
+function migrate({ patient, teeth: oldTeeth, last_changed, highlight }: z.infer<typeof legacySnapshot>): ChartState {
   const teeth: Partial<Record<ToothNumber, ToothStatus>> = {};
   for (const [key, status] of Object.entries(oldTeeth)) {
     if (status === "implant") continue;
     teeth[parseTooth(key)] = status === "root_canal" ? "pulpitis"
       : status === "extraction_needed" ? "extraction" : status;
   }
-  const last = highlight.findLast((tooth) => Object.hasOwn(teeth, tooth));
-  return { patient, teeth, last_changed: last === undefined ? null : `${parseTooth(last)}` };
+
+  const changed = highlight?.map(String) ?? [last_changed ?? []].flat();
+  const valid = changed.filter((tooth) => Object.hasOwn(teeth, tooth));
+  return { patient, teeth, last_changed: [...new Set(valid)] as ChartState["last_changed"] };
 }
 
 export function exportChart(): SavedChart {
@@ -63,7 +70,7 @@ export function exportChart(): SavedChart {
     save(migrated);
     return migrated;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { ...blankChart(), history: [] };
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return blankChart();
     if (error instanceof ChartError) throw error;
     throw new ChartError("Не удалось прочитать локальный файл зубной формулы.");
   }
@@ -91,29 +98,46 @@ function validateTooth(tooth: number): ToothNumber {
   }
 }
 
-export function markTooth({ tooth, status }: FindingInput): ChartState {
-  const number = validateTooth(tooth);
-  const { history, ...current } = exportChart();
-  if (current.teeth[number] === status) return current;
-
-  const next: ChartState = {
-    ...current,
-    teeth: { ...current.teeth, [number]: status },
-    last_changed: `${number}`,
-  };
-  save({ ...next, history: [...history.slice(-19), current] });
+export function startPatient(name?: string): SavedChart {
+  const next = blankChart(name);
+  save(next);
   return next;
 }
 
-export function currentChart(): ChartState {
-  const { patient, teeth, last_changed } = exportChart();
-  return { patient, teeth, last_changed };
+export function markTooth(findings: FindingInput[]): SavedChart {
+  const batch = new Map<ToothNumber, FindingInput>();
+  for (const item of findings) {
+    const tooth = validateTooth(item.tooth);
+    batch.set(tooth, { ...batch.get(tooth), ...item });
+  }
+
+  const saved = exportChart();
+  const { history, ...current } = saved;
+  const teeth = { ...current.teeth };
+  const last_changed: ChartState["last_changed"] = [];
+  const applied: FindingInput[] = [];
+  for (const [tooth, item] of batch) {
+    if (teeth[tooth] === item.status && item.note === undefined) continue;
+    teeth[tooth] = item.status;
+    last_changed.push(`${tooth}`);
+    applied.push(item);
+  }
+  if (!applied.length) return saved;
+
+  const next = {
+    ...current, teeth, last_changed,
+    history: [...history.slice(-19), { ...current, findings: applied }],
+  };
+  save(next);
+  return next;
 }
 
-export function undoLast(): ChartState {
+export function undoLast(): SavedChart {
   const { history } = exportChart();
   const previous = history.pop();
   if (!previous) throw new ChartError("В истории пока нет изменений для отмены.");
-  save({ ...previous, history });
-  return previous;
+  const { patient, teeth, last_changed } = previous;
+  const next = { patient, teeth, last_changed, history };
+  save(next);
+  return next;
 }
