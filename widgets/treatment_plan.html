@@ -15,10 +15,7 @@
       --border: #c4ccd5;
       --accent: #244e76;
       --accent-text: #fff;
-      --status-healthy: #b6e2c7;
       --status-caries: #f8da88;
-      --status-filling: #add5f9;
-      --status-crown: #ddd0f4;
       --status-pulpitis: #f3b3c5;
       --status-extraction: #f3b898;
       --status-missing: #dce2e8;
@@ -30,17 +27,14 @@
     body { margin: 0; background: var(--background); color: var(--text); font: 13px/1.35 var(--font); }
     main { padding: var(--padding); }
 
-    [data-status="healthy"] { --chip: var(--status-healthy); }
     [data-status="caries"] { --chip: var(--status-caries); }
-    [data-status="filling"] { --chip: var(--status-filling); }
-    [data-status="crown"] { --chip: var(--status-crown); }
     [data-status="pulpitis"] { --chip: var(--status-pulpitis); }
     [data-status="extraction"] { --chip: var(--status-extraction); }
     [data-status="missing"] { --chip: var(--status-missing); --chip-border: dashed; }
 
     h1 { margin: 0; font-size: 15px; }
-    .confirmation, .empty { color: var(--muted); }
-    .confirmation { margin: 2px 0 0; font-size: 11px; }
+    .confirmation, .priority-note, .empty { color: var(--muted); }
+    .confirmation, .priority-note { margin: 2px 0 0; font-size: 11px; }
     .empty { margin: 8px 0 0; }
     .plan { list-style: none; margin: 6px 0 0; padding: 0; }
     .plan:empty { margin: 0; }
@@ -61,7 +55,17 @@
       font-weight: 650;
       line-height: 23px;
     }
+    .plan-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 6px; }
     .plan-title { margin: 0; font-size: 12px; }
+    .plan-priority {
+      padding: 0 5px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
     .plan-action { margin: 1px 0 0; color: var(--muted); font-size: 11px; }
 
     .test-panel { margin-top: 10px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
@@ -80,8 +84,9 @@
   <main>
     <h1>Предварительный план лечения</h1>
     <p class="confirmation">Требуется подтверждение стоматолога.</p>
-    <p id="empty" class="empty">Пока нет отмеченных зубов.</p>
-    <ol class="plan" role="list" aria-label="Пункты плана по приоритету"></ol>
+    <p id="empty" class="empty">Нет отметок для предварительного плана.</p>
+    <p id="priority-note" class="priority-note" hidden>Приоритет задаёт порядок рассмотрения. Клиническую срочность оценивает стоматолог.</p>
+    <ol class="plan" role="list" aria-label="Пункты плана по приоритету рассмотрения" aria-describedby="priority-note"></ol>
 
     <section id="test-panel" class="test-panel" aria-labelledby="test-title" hidden>
       <h2 id="test-title">Тестовый режим</h2>
@@ -125,25 +130,26 @@
       ));
     }
 
-    // Keep these priorities and actions in sync with dental_statuses.json for offline use.
+    // Keep the entries with include_in_plan in dental_statuses.json in sync for offline use.
     const STATUS_PLAN = {
-      healthy: {"priority": 7, "actions": ["Зафиксировать результат осмотра."]},
       caries: {"priority": 3, "actions": ["Уточнить объём поражения и обсудить варианты восстановления."]},
-      filling: {"priority": 6, "actions": ["Оценить состояние существующей пломбы."]},
-      crown: {"priority": 5, "actions": ["Оценить состояние существующей коронки."]},
       pulpitis: {"priority": 1, "actions": ["Уточнить жалобы и сверить отметку с данными осмотра."]},
       extraction: {"priority": 2, "actions": ["Проверить показания к удалению и обсудить альтернативы."]},
       missing: {"priority": 4, "actions": ["Обсудить необходимость восстановления зубного ряда."]},
     };
     const plan = document.querySelector('.plan');
     const empty = document.querySelector('#empty');
+    const priorityNote = document.querySelector('#priority-note');
 
     window.renderPlan = function renderPlan(data) {
-      const sortedTeeth = Object.entries(readTeeth(data)).sort(([firstFdi, first], [secondFdi, second]) =>
-        STATUS_PLAN[first].priority - STATUS_PLAN[second].priority || Number(firstFdi) - Number(secondFdi)
-      );
+      const sortedTeeth = Object.entries(readTeeth(data))
+        .filter(([, status]) => Object.hasOwn(STATUS_PLAN, status))
+        .sort(([firstFdi, first], [secondFdi, second]) =>
+          STATUS_PLAN[first].priority - STATUS_PLAN[second].priority || Number(firstFdi) - Number(secondFdi)
+        );
 
       const items = sortedTeeth.map(([fdi, status]) => {
+        const { priority, actions } = STATUS_PLAN[status];
         const item = document.createElement('li');
         item.className = 'plan-item';
         item.dataset.fdi = fdi;
@@ -154,12 +160,21 @@
         number.textContent = fdi;
 
         const details = document.createElement('div');
+        const heading = document.createElement('div');
+        heading.className = 'plan-heading';
+
         const title = document.createElement('h2');
         title.className = 'plan-title';
         title.textContent = STATUS_LABELS[status];
-        details.append(title);
 
-        for (const action of STATUS_PLAN[status].actions) {
+        const badge = document.createElement('span');
+        badge.className = 'plan-priority';
+        badge.textContent = `Приоритет ${priority}`;
+
+        heading.append(title, badge);
+        details.append(heading);
+
+        for (const action of actions) {
           const description = document.createElement('p');
           description.className = 'plan-action';
           description.textContent = action;
@@ -171,7 +186,9 @@
       });
 
       plan.replaceChildren(...items);
-      empty.hidden = items.length > 0;
+      const hasItems = items.length > 0;
+      empty.hidden = hasItems;
+      priorityNote.hidden = !hasItems;
     };
 
     function enableTestMode(render) {
