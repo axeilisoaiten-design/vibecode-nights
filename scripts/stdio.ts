@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import manifest from "../voiceos.integration.json";
+import type { ChartState } from "../src/domain";
+
+export const demoFindings = [
+  { tooth: 36, status: "caries" },
+  { tooth: 47, status: "filling" },
+  { tooth: 18, status: "missing" },
+  { tooth: 26, status: "pulpitis" },
+];
+
+const requestOptions = { timeout: 5000 };
+type ToolName = "mark_tooth" | "get_chart" | "undo_last" | "finish_visit";
+type DemoResponse = { chart: Pick<ChartState, "teeth" | "last_changed"> };
+
+export async function withDemoClient<T>(run: (demo: {
+  client: () => Client;
+  call: (name: ToolName, args?: Record<string, unknown>) => Promise<DemoResponse>;
+  restart: () => Promise<void>;
+  stateFile: string;
+}) => Promise<T>): Promise<T> {
+  const temp = await mkdtemp(join(tmpdir(), "dental-voice-chart-"));
+  const stateFile = join(temp, "state.json");
+  let client: Client;
+
+  async function connect() {
+    client = new Client({ name: "dental-demo", version: "1.0.0" });
+    await client.connect(new StdioClientTransport({
+      command: manifest.runtime.command,
+      args: manifest.runtime.args,
+      cwd: fileURLToPath(new URL("../", import.meta.url)),
+      stderr: "inherit",
+      env: { DENTAL_VOICE_CHART_STATE_FILE: stateFile },
+    }), requestOptions);
+  }
+
+  async function call(name: ToolName, args: Record<string, unknown> = {}) {
+    const result = await client.callTool({ name, arguments: args }, undefined, requestOptions);
+    assert.ok(!result.isError, JSON.stringify(result.content));
+    assert.ok(Array.isArray(result.content));
+    assert.equal(result.content.length, 1);
+    const [chart] = result.content;
+    assert.equal(chart?.type, "text");
+    assert.equal(typeof chart?.text, "string");
+    const parsed: DemoResponse = { chart: JSON.parse(chart.text) };
+    assert.deepEqual(Object.keys(parsed.chart).sort(), ["last_changed", "teeth"]);
+    return parsed;
+  }
+
+  try {
+    await connect();
+    return await run({ client: () => client, call, stateFile, restart: async () => {
+      await client.close();
+      await connect();
+    } });
+  } finally {
+    try {
+      await client?.close();
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+  }
+}

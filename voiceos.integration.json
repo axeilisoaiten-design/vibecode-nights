@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "com.radmirlab.dental-voice-chart",
+  "version": "0.1.0",
+  "name": "VoiceDent — голосовая зубная формула",
+  "summary": "VoiceDent записывает зубную формулу с голоса на осмотре.",
+  "publisher": {
+    "id": "pub_radmirlab",
+    "name": "Radmir Lab"
+  },
+  "runtime": {
+    "kind": "local-mcp",
+    "command": "bun",
+    "args": [
+      "server.ts"
+    ]
+  },
+  "tools": [
+    {
+      "name": "mark_tooth",
+      "title": "Отметить зуб",
+      "description": "Record or correct one tooth in the dental chart. For multiple teeth, call separately for each tooth. Use permanent FDI tooth numbers. Normalize spoken ordinals and digit suffixes to integers: «тридцать шестой кариес» or «36-й, дырка» → 36 caries, «сорок седьмой под пломбой» → 47 filling, «восемнадцатого нет» → 18 missing. Follow the status synonyms in the schema. Record only dictated findings.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tooth": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Permanent FDI tooth number: 11–18, 21–28, 31–38, or 41–48."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "caries",
+              "filling",
+              "crown",
+              "pulpitis",
+              "extraction",
+              "missing"
+            ],
+            "description": "Map Russian clinical terms to these statuses. extraction: «под удаление», «экстракция», «удалять». pulpitis: «пульпит», «каналы», «эндо», «эндодонтия». caries: «кариес», «дырка». missing: «нет зуба», «нет», «отсутствует». healthy: «здоров», «интактный», «без патологии». filling: «под пломбой», «пломба», «запломбирован». crown: «коронка», «под коронкой»."
+          }
+        },
+        "required": [
+          "tooth",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_chart",
+      "title": "Показать формулу",
+      "description": "Call to display the active patient's existing dental chart. «Покажи формулу», «Покажи схему зубов», «Что уже отметили?».",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "finish_visit",
+      "title": "Закончить приём",
+      "description": "Call to return the final dental chart when the dentist finishes the exam. «Закончи приём», «Заверши осмотр», «Итог приёма».",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "undo_last",
+      "title": "Отменить последнее изменение",
+      "description": "Call when the dentist explicitly asks to undo the last edit or revert the last patient change. «Отмени последнее изменение», «Отмени последнюю запись».",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ]
+}
