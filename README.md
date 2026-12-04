@@ -30,7 +30,7 @@ MCP-сервер для голосовой записи зубной форму�
 
 ## Видео
 
-[Клиническое и интерактивное 3D-демо](docs/demo-clinic-3d.mp4) · [источники и лицензия 3D-модели](docs/demo-clinic-3d-sources.md).
+[3D-демо с диктором Ваней](docs/demo-clinic-3d-vanya.mp4) · [версия с AI-озвучкой](docs/demo-clinic-3d.mp4) · [источники и лицензия 3D-модели](docs/demo-clinic-3d-sources.md).
 
 [Исходная клиническая версия](docs/demo-clinic.mp4).
 
