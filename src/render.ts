@@ -8,9 +8,11 @@ interface ChartSnapshot {
 
 const chartTemplate = readFileSync(new URL("../widgets/chart.html", import.meta.url), "utf8");
 
-export function chartGlance({ teeth, last_changed }: ChartSnapshot) {
+export function chartGlance({ teeth, last_changed }: ChartSnapshot, confirmation = "") {
   const json = JSON.stringify({ teeth, last_changed }).replaceAll("<", "\\u003c");
-  const html = chartTemplate.replace('id="chart-data">{}</script>', () => `id="chart-data">${json}</script>`);
+  const escapedConfirmation = confirmation.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const html = chartTemplate.replace("<!-- chart-confirmation -->", () => escapedConfirmation)
+    .replace('id="chart-data">{}</script>', () => `id="chart-data">${json}</script>`);
 
   return {
     _voiceos_glance: {
