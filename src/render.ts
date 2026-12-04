@@ -14,7 +14,7 @@ export function chartGlance({ teeth, last_changed }: ChartSnapshot) {
 
   return {
     _voiceos_glance: {
-      blocks: [{ type: "widget", html, data: {}, height: 300, label: "Зубная формула" }],
+      blocks: [{ type: "widget", html, data: {}, height: 385, label: "Зубная формула" }],
     },
   };
 }

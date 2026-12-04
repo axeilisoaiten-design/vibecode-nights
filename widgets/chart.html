@@ -3,126 +3,171 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Зубная формула VoiceDent</title>
+  <title>Зубная карта VoiceDent</title>
   <style>
     :root {
       color-scheme: light;
-      --font: system-ui, sans-serif;
-      --background: #fff;
-      --text: #192633;
-      --muted: #435465;
-      --border: #c4ccd5;
-      --changed: #203d67;
-      --status-unmarked: #f0f3f6;
-      --status-healthy: #b6e2c7;
-      --status-caries: #f8da88;
-      --status-filling: #add5f9;
-      --status-crown: #ddd0f4;
-      --status-pulpitis: #f3b3c5;
-      --status-extraction: #f3b898;
-      --status-missing: #dce2e8;
-      --padding: 10px;
-      --gap: 2px;
-      --midline-gap: 6px;
-      --tooth-height: 32px;
-      --radius: 6px;
+      font: 13px/1.35 -apple-system, system-ui, sans-serif;
+      color: #242831;
+      background: #fff;
     }
-
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--background); color: var(--text); font: 13px/1.35 var(--font); }
-    main { padding: var(--padding); }
-    h1 { margin: 0; font-size: 15px; }
-    h2 { margin: 0 0 3px; color: var(--muted); font-size: 11px; font-weight: 600; }
-    .sides { margin-top: 8px; color: var(--muted); font-size: 11px; }
-    .sides span:last-child { text-align: right; }
-    .jaw { margin-top: 6px; }
-    .quadrants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--midline-gap); }
-    .quadrant {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      gap: var(--gap);
-      margin: 0;
-      padding: 0;
-      list-style: none;
+    body { margin: 0; }
+    main { padding: 9px 10px 10px; }
+    h1 { margin: 0 0 5px; font-size: 15px; }
+    figure { position: relative; margin: 0; overflow: hidden; border-radius: 12px; background: #331f29; }
+    svg { display: block; width: 100%; height: auto; max-height: 302px; margin: auto; }
+    .sides {
+      position: absolute; inset: auto 8px 7px; display: flex; justify-content: space-between;
+      color: #fff6f5; font-size: 10px; pointer-events: none;
     }
-
-    [data-status="unmarked"] { --chip: var(--status-unmarked); }
-    [data-status="healthy"] { --chip: var(--status-healthy); }
-    [data-status="caries"] { --chip: var(--status-caries); }
-    [data-status="filling"] { --chip: var(--status-filling); }
-    [data-status="crown"] { --chip: var(--status-crown); }
-    [data-status="pulpitis"] { --chip: var(--status-pulpitis); }
-    [data-status="extraction"] { --chip: var(--status-extraction); }
-    [data-status="missing"] { --chip: var(--status-missing); --chip-border: dashed; }
-
-    .tooth, .swatch {
-      background: var(--chip, var(--status-unmarked));
-      border: 1px var(--chip-border, solid) var(--border);
+    .tooth { --tint: #e5dfce; --line: #ded7c9; }
+    .tooth[data-status="healthy"] { --tint: #8ad2a4; --line: #237853; }
+    .tooth[data-status="caries"] { --tint: #ffb82e; --line: #8d4006; }
+    .tooth[data-status="filling"] { --tint: #8cc4f0; --line: #245d9c; }
+    .tooth[data-status="crown"] { --tint: #c2a9eb; --line: #664a9a; }
+    .tooth[data-status="pulpitis"] { --tint: #f495ac; --line: #aa2c57; }
+    .tooth[data-status="extraction"] { --tint: #e3455c; --line: #80132f; }
+    .tooth[data-status="missing"] { --tint: #623e49; --line: #eac7c9; }
+    .crown { filter: url(#tooth-shadow); }
+    .tint { fill: var(--tint); opacity: 0; transition: opacity 210ms ease; }
+    [data-status]:not([data-status="unmarked"]) .tint { opacity: .63; }
+    .tooth.is-changed[data-status="caries"] .tint,
+    .tooth.is-changed[data-status="extraction"] .tint { opacity: .76; }
+    [data-status="missing"] .crown, [data-status="missing"] .anatomy { opacity: .2; }
+    [data-status="missing"] .tint { opacity: .88; }
+    [data-status="missing"] .border { opacity: 1; stroke-dasharray: 2 2; }
+    .border, .highlight use {
+      fill: none; stroke-linejoin: round; pointer-events: none;
+      vector-effect: non-scaling-stroke;
     }
-    .tooth {
-      display: grid;
-      justify-items: center;
-      align-content: center;
-      line-height: 1.05;
-      min-height: var(--tooth-height);
-      border-radius: var(--radius);
-      font-size: clamp(8px, 3.4vw, 12px);
-      font-variant-numeric: tabular-nums;
+    .border { stroke: var(--line); stroke-width: 1.4px; opacity: 0; transition: opacity 250ms ease; }
+    [data-status]:not([data-status="unmarked"]) .border { opacity: 1; }
+    .highlight { opacity: 0; transition: opacity 300ms ease; pointer-events: none; }
+    .highlight-rim { stroke: #351c23; stroke-width: 5.2px; }
+    .highlight-inner { stroke: #fffaf0; stroke-width: 2.8px; }
+    .is-changed .highlight { opacity: 1; }
+    .mounting .highlight { opacity: 0; }
+    #last-update { margin: 6px 0 0; font-size: 12px; font-weight: 650; color: #48344a; }
+    #findings {
+      list-style: none; display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0; padding: 0;
+      max-height: 51px; overflow: auto; font-size: 11px; color: #4a4650;
     }
-    .tooth-mark { font-size: 9px; font-weight: 700; }
-    .tooth.is-changed, .swatch.is-changed { box-shadow: inset 0 0 0 2px var(--changed); }
-    .tooth.is-changed { font-weight: 700; }
-    .last-update { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
-    .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 9px 0 0; padding: 0; list-style: none; }
-    .legend li { display: flex; align-items: center; gap: 4px; font-size: 11px; }
-    .swatch {
-      display: grid;
-      min-width: 17px;
-      height: 15px;
-      place-items: center;
-      border-radius: 3px;
-      font-size: 9px;
-      font-weight: 700;
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .tooth * { transition: none; }
     }
   </style>
 </head>
 <body>
   <main>
-    <h1>Зубная формула</h1>
-    <div class="quadrants sides">
-      <span>Справа у пациента</span>
-      <span>Слева у пациента</span>
-    </div>
+    <h1>Зубные дуги</h1>
+    <figure>
+      <svg class="mounting" viewBox="58 11 384 400" xmlns="http://www.w3.org/2000/svg" aria-label="Верхняя и нижняя челюсти со стороны врача">
+        <defs>
+          <radialGradient id="mouth" cx="50%" cy="48%" r="62%">
+            <stop stop-color="#251722"/>
+            <stop offset=".63" stop-color="#422331"/>
+            <stop offset="1" stop-color="#58323f"/>
+          </radialGradient>
+          <radialGradient id="palate" cx="50%" cy="8%" r="89%">
+            <stop stop-color="#f8b4a9"/>
+            <stop offset=".42" stop-color="#d47a79"/>
+            <stop offset=".82" stop-color="#a14859"/>
+            <stop offset="1" stop-color="#63303e"/>
+          </radialGradient>
+          <radialGradient id="tongue" cx="46%" cy="50%" r="67%">
+            <stop stop-color="#df969c"/>
+            <stop offset=".62" stop-color="#b35c70"/>
+            <stop offset="1" stop-color="#6c364a"/>
+          </radialGradient>
+          <linearGradient id="gum" x2="0" y2="1">
+            <stop stop-color="#9d4c60"/>
+            <stop offset=".32" stop-color="#e59895"/>
+            <stop offset=".65" stop-color="#bb6372"/>
+            <stop offset="1" stop-color="#7d3b50"/>
+          </linearGradient>
+          <linearGradient id="enamel" x1="0" x2=".8" y1="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fffdf3"/>
+            <stop offset=".4" stop-color="#eee9d9"/>
+            <stop offset=".78" stop-color="#ddd0ba"/>
+            <stop offset="1" stop-color="#b39a85"/>
+          </linearGradient>
+          <radialGradient id="cusp" cx="42%" cy="30%" r="68%">
+            <stop stop-color="#fffef6" stop-opacity=".85"/>
+            <stop offset=".72" stop-color="#fff9e8" stop-opacity=".18"/>
+            <stop offset="1" stop-color="#b39a85" stop-opacity=".1"/>
+          </radialGradient>
+          <linearGradient id="groove" x2="0" y2="1">
+            <stop stop-color="#9f7f6d" stop-opacity=".38"/>
+            <stop offset=".52" stop-color="#8f6c55" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#78614f" stop-opacity=".35"/>
+          </linearGradient>
+          <filter id="tooth-shadow" x="-.25" y="-.25" width="1.5" height="1.5">
+            <feDropShadow dx=".4" dy="1.5" stdDeviation="1.25" flood-color="#4f2433" flood-opacity=".82"/>
+          </filter>
 
-    <section class="jaw" aria-labelledby="upper-title">
-      <h2 id="upper-title">Верхняя челюсть</h2>
-      <div class="quadrants">
-        <ul class="quadrant" role="list" aria-label="Верхняя правая четверть"></ul>
-        <ul class="quadrant" role="list" aria-label="Верхняя левая четверть"></ul>
-      </div>
-    </section>
-    <section class="jaw" aria-labelledby="lower-title">
-      <h2 id="lower-title">Нижняя челюсть</h2>
-      <div class="quadrants">
-        <ul class="quadrant" role="list" aria-label="Нижняя правая четверть"></ul>
-        <ul class="quadrant" role="list" aria-label="Нижняя левая четверть"></ul>
-      </div>
-    </section>
+          <path id="incisor" d="M-12,-11 C-9,-16 8,-16 12,-11 C14,-7 13,-1 11,4 C8,10 4,13 0,13 C-5,13 -8,8 -11,4 C-13,-1 -14,-7 -12,-11Z"/>
+          <path id="canine" d="M-12,-4 C-13,-8 -7,-11 -3,-15 Q0,-18 4,-13 C8,-10 13,-6 13,-1 C13,5 8,12 2,14 C-4,15 -10,9 -12,-4Z"/>
+          <path id="premolar" d="M-14,-6 C-13,-12 -8,-15 -3,-13 C2,-16 9,-13 12,-9 C16,-4 15,0 13,3 C15,9 9,14 4,13 C-1,16 -7,13 -9,10 C-14,6 -16,0 -14,-6Z"/>
+          <path id="molar1" d="M-16,-11 C-13,-16 -7,-17 -3,-15 C2,-18 11,-17 15,-12 C18,-9 17,-4 17,-1 C20,4 17,10 12,13 C8,17 4,17 0,15 C-4,18 -10,16 -13,12 C-17,10 -19,5 -17,0 C-19,-4 -18,-8 -16,-11Z"/>
+          <path id="molar2" d="M-15,-11 C-11,-16 -5,-16 -1,-14 C4,-16 10,-15 14,-11 C19,-7 16,-3 17,0 C20,6 15,13 11,14 C7,17 1,16 -2,14 C-7,17 -13,14 -15,10 C-19,7 -19,1 -17,-2 C-19,-6 -18,-9 -15,-11Z"/>
+          <path id="molar3" d="M-14,-8 C-12,-13 -6,-15 -1,-13 C4,-16 9,-12 12,-9 C17,-5 16,0 14,4 C15,8 11,12 5,13 C0,15 -4,14 -8,11 C-13,10 -16,5 -15,0 C-18,-2 -16,-6 -14,-8Z"/>
 
-    <p id="last-update" class="last-update" role="status" hidden></p>
-    <ul class="legend" role="list" aria-label="Легенда статусов"></ul>
+          <g id="incisor-detail">
+            <path fill="url(#cusp)" d="M-10,-9 Q0,-15 10,-9 L9,-2 Q0,-5 -9,-2Z"/>
+            <path fill="url(#cusp)" d="M-8,1 Q0,-3 8,1 Q5,11 0,11 Q-5,9 -8,1Z"/>
+            <path fill="none" stroke="#fff9ee" stroke-opacity=".62" d="M-9,-10 Q0,-13 9,-10"/>
+          </g>
+          <g id="canine-detail">
+            <path fill="url(#cusp)" d="M-10,-3 L0,-13 Q6,-10 10,-3 Q4,0 0,10 Q-6,9 -10,-3Z"/>
+            <path fill="none" stroke="url(#groove)" stroke-linecap="round" d="M-6,-3 Q-1,2 0,7 Q2,1 6,-3"/>
+          </g>
+          <g id="premolar-detail">
+            <path fill="url(#cusp)" d="M-12,-4 Q-10,-14 0,-10 Q10,-13 12,-4 Q9,1 1,0 Q-6,3 -12,-4Z M-11,6 Q-9,1 -1,3 Q8,1 11,5 Q11,11 1,12 Q-8,12 -11,6Z"/>
+            <path fill="none" stroke="url(#groove)" stroke-width="1.2" stroke-linecap="round" d="M-9,0 Q-5,4 -1,1 Q2,-1 5,1 L9,0 M-1,1 L0,6"/>
+          </g>
+          <g id="molar1-detail">
+            <path fill="url(#cusp)" d="M-14,-8 Q-9,-16 -3,-11 Q0,-9 -2,-3 Q-10,1 -14,-8Z M2,-11 Q8,-16 14,-8 Q15,-1 7,-1 Q0,-5 2,-11Z M-14,4 Q-11,0 -5,2 Q1,5 -2,11 Q-10,15 -14,4Z M6,3 Q11,0 14,5 Q14,10 7,13 Q0,15 1,8Z"/>
+            <path fill="none" stroke="url(#groove)" stroke-width="1.2" stroke-linecap="round" d="M-12,-1 Q-6,3 -2,0 Q1,-2 4,0 L11,1 M-2,0 Q-4,-3 -3,-8 M4,0 Q7,-2 8,-5 M-1,1 Q0,5 -2,9 M4,1 L8,7"/>
+            <circle cx="0" cy="0" r="1.2" fill="#9d7e68" opacity=".8"/>
+          </g>
+          <g id="molar2-detail">
+            <path fill="url(#cusp)" d="M-13,-8 Q-8,-15 -2,-10 Q1,-10 -1,-4 Q-8,0 -13,-8Z M3,-10 Q10,-14 14,-6 Q13,1 6,-2 Q1,-3 3,-10Z M-14,4 Q-10,-1 -5,2 Q0,5 -2,11 Q-10,15 -14,4Z M5,3 Q10,0 14,5 Q14,11 6,13 Q0,12 1,8Z"/>
+            <path fill="none" stroke="url(#groove)" stroke-width="1.2" stroke-linecap="round" d="M-11,-1 Q-7,2 -2,0 Q1,-2 4,1 Q8,3 11,0 M-1,0 Q0,-5 3,-8 M-1,1 Q2,5 0,10"/>
+          </g>
+          <g id="molar3-detail">
+            <path fill="url(#cusp)" d="M-12,-6 Q-8,-14 -2,-9 Q0,-6 -3,-2 Q-9,1 -12,-6Z M2,-9 Q9,-13 12,-5 Q12,1 5,0 Q0,-1 2,-9Z M-11,5 Q-6,0 0,4 Q5,2 10,5 Q7,12 0,11 Q-8,12 -11,5Z"/>
+            <path fill="none" stroke="url(#groove)" stroke-width="1.1" stroke-linecap="round" d="M-9,-1 Q-5,2 0,1 Q4,-1 8,1 M0,0 L-1,-7 M0,2 L3,6"/>
+          </g>
+        </defs>
+
+        <rect x="58" y="11" width="384" height="400" fill="url(#mouth)"/>
+        <g aria-label="Верхняя челюсть">
+          <path fill="url(#gum)" stroke="#da8e92" stroke-opacity=".55" d="M79,201 C76,135 107,81 158,47 C188,26 225,20 250,21 C281,20 312,27 341,47 C391,80 423,136 421,201 C405,213 378,213 361,198 C358,155 333,116 307,96 C289,81 270,71 250,72 C230,71 212,80 193,96 C166,117 141,155 140,198 C123,213 95,215 79,201Z"/>
+          <path fill="url(#palate)" d="M110,190 C116,123 150,80 194,55 Q250,27 306,55 C348,79 384,125 390,190 Q351,202 325,179 Q250,151 175,179 Q148,201 110,190Z"/>
+          <path fill="none" stroke="#f8bdb0" stroke-opacity=".32" stroke-width="5" stroke-linecap="round" d="M135,112 Q169,56 224,52 M277,52 Q333,57 365,112"/>
+          <path fill="none" stroke="#f6ad9e" stroke-opacity=".3" stroke-width="1.2" d="M250,68 Q246,109 250,151 M209,88 Q235,79 249,92 Q265,80 291,88 M205,100 Q231,91 249,104 Q269,91 295,100 M207,111 Q230,104 250,116 Q271,103 293,111 M216,122 Q234,115 250,127 Q266,115 284,122"/>
+          <g id="upper-teeth"></g>
+        </g>
+
+        <g aria-label="Нижняя челюсть">
+          <path fill="url(#gum)" stroke="#dc888f" stroke-opacity=".52" d="M79,218 C76,282 106,337 158,374 C187,395 223,402 250,401 C276,402 312,395 342,374 C394,337 424,282 421,218 C399,205 376,210 361,224 C360,264 333,310 307,332 C288,346 270,356 250,355 C231,357 212,346 193,332 C166,310 140,263 139,224 C123,210 100,205 79,218Z"/>
+          <path fill="url(#tongue)" d="M142,285 C142,253 162,225 188,211 C222,192 226,203 250,203 C273,203 278,192 312,211 C337,225 358,253 358,285 C356,319 328,350 296,360 Q250,378 204,360 C173,350 144,318 142,285Z"/>
+          <path fill="none" stroke="#f0a1a1" stroke-opacity=".31" stroke-width="2" d="M250,213 C245,242 247,267 249,293 C251,320 248,342 250,352"/>
+          <path fill="none" stroke="#ffd0c0" stroke-opacity=".14" stroke-width="5" stroke-linecap="round" d="M177,251 Q188,228 212,222 M288,222 Q313,230 322,251"/>
+          <g id="lower-teeth"></g>
+        </g>
+      </svg>
+      <figcaption class="sides"><span>Справа у пациента</span><span>Слева у пациента</span></figcaption>
+    </figure>
+    <p id="last-update" role="status" hidden></p>
+    <ul id="findings" aria-label="Отмеченные зубы" hidden></ul>
   </main>
 
   <script type="application/json" id="chart-data">{}</script>
   <script>
-    const QUADRANTS = [
-      ['18', '17', '16', '15', '14', '13', '12', '11'],
-      ['21', '22', '23', '24', '25', '26', '27', '28'],
-      ['48', '47', '46', '45', '44', '43', '42', '41'],
-      ['31', '32', '33', '34', '35', '36', '37', '38']
-    ];
-    const FDI_NUMBERS = new Set(QUADRANTS.flat());
-    // Keep these labels in sync with dental_statuses.json for offline use.
+    const SVG_NS = 'http://www.w3.org/2000/svg';
     const STATUS_LABELS = {
       healthy: 'Здоровый',
       caries: 'Кариес',
@@ -132,84 +177,93 @@
       extraction: 'К удалению',
       missing: 'Отсутствует'
     };
-    const UNMARKED_LABEL = 'Нет отметки';
-    const STATUS_MARKS = {
-      unmarked: '–',
-      healthy: '✓',
-      caries: 'К',
-      filling: 'Пл',
-      crown: 'Кр',
-      pulpitis: 'П',
-      extraction: 'У',
-      missing: '×'
-    };
 
-    function readTeeth(data) {
-      const { teeth } = data ?? {};
-      if (!teeth || typeof teeth !== 'object' || Array.isArray(teeth)) return {};
-      return Object.fromEntries(Object.entries(teeth).filter(([fdi, status]) =>
-        FDI_NUMBERS.has(fdi) && typeof status === 'string' && Object.hasOwn(STATUS_LABELS, status)
-      ));
+    // Coordinates for the patient's right side, from the midline to the third molar.
+    const upper = [
+      [236, 48, -5, 1], [210, 54, -16, .91], [184, 66, -28, 1.03], [159, 87, -39, .92],
+      [140, 109, -50, .98], [124, 135, -61, 1.04], [112, 165, -73, 1.02], [108, 192, -80, .91]
+    ];
+    const lower = [
+      [237, 374, 8, .83], [214, 370, 16, .86], [188, 358, 29, .96], [162, 338, 42, .94],
+      [141, 315, 52, .98], [125, 287, 65, 1.09], [114, 257, 74, 1.02], [108, 229, 79, .93]
+    ];
+    const shapes = ['incisor', 'incisor', 'canine', 'premolar', 'premolar', 'molar1', 'molar2', 'molar3'];
+    const teethByFdi = new Map();
+
+    function svg(tag, attributes = {}) {
+      const element = document.createElementNS(SVG_NS, tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      return element;
     }
 
-    const toothElements = new Map();
-    document.querySelectorAll('.quadrant').forEach((list, index) => {
-      for (const fdi of QUADRANTS[index]) {
-        const tooth = document.createElement('li');
-        tooth.className = 'tooth';
-        tooth.dataset.fdi = fdi;
-        const number = document.createElement('span');
-        number.textContent = fdi;
-        const mark = document.createElement('span');
-        mark.className = 'tooth-mark';
-        mark.setAttribute('aria-hidden', 'true');
-        tooth.append(number, mark);
-        toothElements.set(fdi, { tooth, mark });
-        list.append(tooth);
+    function buildArch(parent, points, rightQuadrant, leftQuadrant, lowerArch) {
+      for (const [quadrant, mirror] of [[rightQuadrant, 1], [leftQuadrant, -1]]) {
+        for (const [index, [x, y, angle, scale]] of points.entries()) {
+          const fdi = String(quadrant * 10 + index + 1);
+          const shape = shapes[index];
+          const mappedX = mirror === 1 ? x : 500 - x;
+          const rotation = angle * mirror + (lowerArch ? 180 : 0);
+          const tooth = svg('g', {
+            class: 'tooth', 'data-fdi': fdi,
+            transform: `translate(${mappedX} ${y}) rotate(${rotation}) scale(${scale * mirror} ${scale})`,
+            role: 'img'
+          });
+          const title = svg('title');
+          const highlight = svg('g', { class: 'highlight' });
+          highlight.append(
+            svg('use', { href: `#${shape}`, class: 'highlight-rim' }),
+            svg('use', { href: `#${shape}`, class: 'highlight-inner' })
+          );
+          tooth.append(
+            title,
+            svg('use', { href: `#${shape}`, class: 'crown', fill: 'url(#enamel)' }),
+            svg('use', { href: `#${shape}`, class: 'tint' }),
+            svg('use', { href: `#${shape}-detail`, class: 'anatomy' }),
+            svg('use', { href: `#${shape}`, class: 'border' }),
+            highlight
+          );
+          parent.append(tooth);
+          teethByFdi.set(fdi, { tooth, title });
+        }
       }
-    });
-
-    const legend = document.querySelector('.legend');
-    for (const [status, label] of [
-      ['unmarked', UNMARKED_LABEL], ...Object.entries(STATUS_LABELS), ['changed', 'Последнее изменение']
-    ]) {
-      const item = document.createElement('li');
-      const swatch = document.createElement('span');
-      swatch.className = 'swatch';
-      swatch.dataset.status = status;
-      swatch.textContent = STATUS_MARKS[status] ?? '';
-      swatch.classList.toggle('is-changed', status === 'changed');
-      swatch.setAttribute('aria-hidden', 'true');
-      item.append(swatch, label);
-      legend.append(item);
     }
 
+    buildArch(document.querySelector('#upper-teeth'), upper, 1, 2, false);
+    buildArch(document.querySelector('#lower-teeth'), lower, 4, 3, true);
     const lastUpdate = document.querySelector('#last-update');
-    window.renderChart = function renderChart(data) {
-      const teeth = readTeeth(data);
-      const lastChanged = data?.last_changed;
-      const changed = new Set((Array.isArray(lastChanged) ? lastChanged : [lastChanged])
-        .filter(fdi => FDI_NUMBERS.has(fdi)));
+    const findings = document.querySelector('#findings');
 
-      for (const [fdi, { tooth, mark }] of toothElements) {
-        const status = teeth[fdi];
+    window.renderChart = function renderChart(snapshot) {
+      const { teeth = {}, last_changed } = snapshot ?? {};
+      const numbers = Array.isArray(last_changed) ? last_changed : [last_changed];
+      const changed = new Set(numbers.map(String).filter(fdi => teethByFdi.has(fdi)));
+      const marked = [];
+
+      for (const [fdi, { tooth, title }] of teethByFdi) {
+        const status = Object.hasOwn(STATUS_LABELS, teeth[fdi]) ? teeth[fdi] : 'unmarked';
+        const description = STATUS_LABELS[status] ?? 'Нет отметки';
         const isChanged = changed.has(fdi);
-        const label = `${fdi} · ${STATUS_LABELS[status] ?? UNMARKED_LABEL}`;
-        tooth.dataset.status = status ?? 'unmarked';
-        mark.textContent = STATUS_MARKS[tooth.dataset.status];
+        title.textContent = `${fdi} · ${description}${isChanged ? ', последнее изменение' : ''}`;
+        tooth.setAttribute('aria-label', title.textContent);
+        tooth.dataset.status = status;
         tooth.classList.toggle('is-changed', isChanged);
-        tooth.title = label;
-        tooth.setAttribute('aria-label', isChanged ? `${label}, последнее изменение` : label);
+        if (status !== 'unmarked') marked.push([fdi, description]);
       }
 
       lastUpdate.hidden = changed.size === 0;
-      const description = changed.size === 1 ? 'Последнее изменение · зуб' : 'Последние изменения · зубы';
-      lastUpdate.textContent = changed.size ? `${description} ${[...changed].join(', ')}` : '';
+      const label = changed.size === 1 ? 'Последнее изменение · зуб' : 'Последние изменения · зубы';
+      lastUpdate.textContent = changed.size ? `${label} ${[...changed].join(', ')}` : '';
+      findings.hidden = marked.length === 0;
+      findings.replaceChildren(...marked.sort(([a], [b]) => Number(a) - Number(b)).map(([fdi, description]) => {
+        const item = document.createElement('li');
+        item.textContent = `${fdi} · ${description}`;
+        return item;
+      }));
     };
 
-    const snapshot = document.querySelector('#chart-data');
-    window.renderChart(JSON.parse(snapshot.textContent));
-
+    window.renderChart(JSON.parse(document.querySelector('#chart-data').textContent));
+    const illustration = document.querySelector('svg');
+    requestAnimationFrame(() => requestAnimationFrame(() => illustration.classList.remove('mounting')));
     const chart = document.querySelector('main');
     if (parent !== window) new ResizeObserver(() => {
       const height = Math.ceil(chart.getBoundingClientRect().height);
