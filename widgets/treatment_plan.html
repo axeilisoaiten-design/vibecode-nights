@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Предварительный план лечения VoiceDent</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --font: system-ui, sans-serif;
+      --background: #fff;
+      --surface: #f8fafc;
+      --text: #192633;
+      --muted: #435465;
+      --border: #c4ccd5;
+      --accent: #244e76;
+      --accent-text: #fff;
+      --status-healthy: #b6e2c7;
+      --status-caries: #f8da88;
+      --status-filling: #add5f9;
+      --status-crown: #ddd0f4;
+      --status-pulpitis: #f3b3c5;
+      --status-extraction: #f3b898;
+      --status-missing: #dce2e8;
+      --padding: 10px;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background); color: var(--text); font: 13px/1.35 var(--font); }
+    main { padding: var(--padding); }
+
+    [data-status="healthy"] { --chip: var(--status-healthy); }
+    [data-status="caries"] { --chip: var(--status-caries); }
+    [data-status="filling"] { --chip: var(--status-filling); }
+    [data-status="crown"] { --chip: var(--status-crown); }
+    [data-status="pulpitis"] { --chip: var(--status-pulpitis); }
+    [data-status="extraction"] { --chip: var(--status-extraction); }
+    [data-status="missing"] { --chip: var(--status-missing); --chip-border: dashed; }
+
+    h1 { margin: 0; font-size: 15px; }
+    .confirmation, .empty { color: var(--muted); }
+    .confirmation { margin: 2px 0 0; font-size: 11px; }
+    .empty { margin: 8px 0 0; }
+    .plan { list-style: none; margin: 6px 0 0; padding: 0; }
+    .plan:empty { margin: 0; }
+    .plan-item {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      align-items: start;
+      gap: 7px;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .plan-item:last-child { border-bottom: 0; }
+    .plan-tooth {
+      border: 1px var(--chip-border, solid) var(--border);
+      border-radius: var(--radius);
+      background: var(--chip);
+      text-align: center;
+      font-weight: 650;
+      line-height: 23px;
+    }
+    .plan-title { margin: 0; font-size: 12px; }
+    .plan-action { margin: 1px 0 0; color: var(--muted); font-size: 11px; }
+
+    .test-panel { margin-top: 10px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .test-panel h2 { color: var(--text); font-size: 13px; }
+    .test-panel fieldset { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; border: 0; margin: 0; padding: 0; }
+    .test-panel label { display: grid; gap: 2px; }
+    .test-panel select, .test-panel button { font: inherit; padding: 3px 5px; }
+    .test-panel select { background: var(--background); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); }
+    .test-panel button { border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent); color: var(--accent-text); cursor: pointer; }
+    .test-file { margin-top: 7px; }
+    .test-file input { font: inherit; max-width: 100%; }
+    .test-message { margin: 4px 0 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Предварительный план лечения</h1>
+    <p class="confirmation">Требуется подтверждение стоматолога.</p>
+    <p id="empty" class="empty">Пока нет отмеченных зубов.</p>
+    <ol class="plan" role="list" aria-label="Пункты плана по приоритету"></ol>
+
+    <section id="test-panel" class="test-panel" aria-labelledby="test-title" hidden>
+      <h2 id="test-title">Тестовый режим</h2>
+      <form>
+        <fieldset>
+          <label>Зуб <select name="fdi"></select></label>
+          <label>Статус <select name="status"></select></label>
+          <button type="submit">Применить</button>
+        </fieldset>
+      </form>
+      <label class="test-file">Загрузить тестовый JSON <input type="file" accept=".json,application/json"></label>
+      <p class="test-message" role="status" hidden></p>
+    </section>
+  </main>
+
+  <script>
+    const QUADRANTS = [
+      ['18', '17', '16', '15', '14', '13', '12', '11'],
+      ['21', '22', '23', '24', '25', '26', '27', '28'],
+      ['48', '47', '46', '45', '44', '43', '42', '41'],
+      ['31', '32', '33', '34', '35', '36', '37', '38']
+    ];
+    const FDI_NUMBERS = new Set(QUADRANTS.flat());
+    // Keep these labels in sync with dental_statuses.json for offline use.
+    const STATUS_LABELS = {
+      healthy: 'Здоровый',
+      caries: 'Кариес',
+      filling: 'Пломба',
+      crown: 'Коронка',
+      pulpitis: 'Пульпит',
+      extraction: 'К удалению',
+      missing: 'Отсутствует'
+    };
+    const UNMARKED_LABEL = 'Нет отметки';
+
+    function readTeeth(data) {
+      const { teeth } = data ?? {};
+      if (!teeth || typeof teeth !== 'object' || Array.isArray(teeth)) return {};
+      return Object.fromEntries(Object.entries(teeth).filter(([fdi, status]) =>
+        FDI_NUMBERS.has(fdi) && typeof status === 'string' && Object.hasOwn(STATUS_LABELS, status)
+      ));
+    }
+
+    // Keep these priorities and actions in sync with dental_statuses.json for offline use.
+    const STATUS_PLAN = {
+      healthy: {"priority": 7, "actions": ["Зафиксировать результат осмотра."]},
+      caries: {"priority": 3, "actions": ["Уточнить объём поражения и обсудить варианты восстановления."]},
+      filling: {"priority": 6, "actions": ["Оценить состояние существующей пломбы."]},
+      crown: {"priority": 5, "actions": ["Оценить состояние существующей коронки."]},
+      pulpitis: {"priority": 1, "actions": ["Уточнить жалобы и сверить отметку с данными осмотра."]},
+      extraction: {"priority": 2, "actions": ["Проверить показания к удалению и обсудить альтернативы."]},
+      missing: {"priority": 4, "actions": ["Обсудить необходимость восстановления зубного ряда."]},
+    };
+    const plan = document.querySelector('.plan');
+    const empty = document.querySelector('#empty');
+
+    window.renderPlan = function renderPlan(data) {
+      const sortedTeeth = Object.entries(readTeeth(data)).sort(([firstFdi, first], [secondFdi, second]) =>
+        STATUS_PLAN[first].priority - STATUS_PLAN[second].priority || Number(firstFdi) - Number(secondFdi)
+      );
+
+      const items = sortedTeeth.map(([fdi, status]) => {
+        const item = document.createElement('li');
+        item.className = 'plan-item';
+        item.dataset.fdi = fdi;
+        item.dataset.status = status;
+
+        const number = document.createElement('span');
+        number.className = 'plan-tooth';
+        number.textContent = fdi;
+
+        const details = document.createElement('div');
+        const title = document.createElement('h2');
+        title.className = 'plan-title';
+        title.textContent = STATUS_LABELS[status];
+        details.append(title);
+
+        for (const action of STATUS_PLAN[status].actions) {
+          const description = document.createElement('p');
+          description.className = 'plan-action';
+          description.textContent = action;
+          details.append(description);
+        }
+
+        item.append(number, details);
+        return item;
+      });
+
+      plan.replaceChildren(...items);
+      empty.hidden = items.length > 0;
+    };
+
+    function enableTestMode(render) {
+      if (new URLSearchParams(location.search).get('test') !== '1') return;
+
+      const panel = document.querySelector('#test-panel');
+      const form = panel.querySelector('form');
+      const fdiSelect = form.elements.fdi;
+      const statusSelect = form.elements.status;
+      const fileInput = panel.querySelector('input[type="file"]');
+      const message = panel.querySelector('.test-message');
+      let data = { teeth: { '36': 'caries', '46': 'extraction', '18': 'filling' }, last_changed: '18' };
+
+      for (const fdi of FDI_NUMBERS) fdiSelect.add(new Option(fdi, fdi));
+      statusSelect.add(new Option(UNMARKED_LABEL, ''));
+      for (const [status, label] of Object.entries(STATUS_LABELS)) statusSelect.add(new Option(label, status));
+
+      function syncStatus() {
+        statusSelect.value = data.teeth[fdiSelect.value] ?? '';
+      }
+
+      function showMessage(text) {
+        message.textContent = text;
+        message.hidden = false;
+      }
+
+      fdiSelect.value = data.last_changed;
+      syncStatus();
+      fdiSelect.addEventListener('change', syncStatus);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const fdi = fdiSelect.value;
+        const status = statusSelect.value;
+        if (status) data.teeth[fdi] = status;
+        else delete data.teeth[fdi];
+        data.last_changed = fdi;
+        render(data);
+        showMessage(`Зуб ${fdi} · ${STATUS_LABELS[status] ?? UNMARKED_LABEL}`);
+      });
+
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const controls = form.querySelector('fieldset');
+        controls.disabled = fileInput.disabled = true;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const teeth = readTeeth(parsed);
+          if (!FDI_NUMBERS.has(parsed?.last_changed) || Object.keys(parsed).length !== 2 ||
+              !parsed.teeth || typeof parsed.teeth !== 'object' || Array.isArray(parsed.teeth) ||
+              Object.keys(parsed.teeth).length !== Object.keys(teeth).length) {
+            throw new Error('Invalid VoiceDent snapshot');
+          }
+          data = { teeth, last_changed: parsed.last_changed };
+          fdiSelect.value = data.last_changed;
+          syncStatus();
+          render(data);
+          showMessage(`Загружен файл ${file.name}`);
+        } catch {
+          showMessage('Не удалось загрузить данные. Проверьте поля teeth и last_changed, номера FDI и коды статусов.');
+        } finally {
+          controls.disabled = fileInput.disabled = false;
+          fileInput.value = '';
+        }
+      });
+
+      panel.hidden = false;
+      render(data);
+    }
+
+    window.renderPlan();
+    enableTestMode(window.renderPlan);
+  </script>
+</body>
+</html>
