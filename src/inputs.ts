@@ -1,10 +1,15 @@
 import { z } from "zod";
+import dentalStatuses from "../widgets/dental_statuses.json";
 import { STATUS_LABELS } from "./domain";
 
 export const statuses = z.enum(Object.keys(STATUS_LABELS) as (keyof typeof STATUS_LABELS)[]);
+const synonyms = Object.entries(dentalStatuses)
+  .map(([status, { synonyms }]) => `${status}: ${synonyms.map((word) => `«${word}»`).join(", ")}`)
+  .join(". ");
+
 const finding = z.strictObject({
   tooth: z.int().describe("Permanent FDI tooth number: 11–18, 21–28, 31–38, or 41–48."),
-  status: statuses.describe("Map Russian clinical terms to these statuses. extraction: «под удаление», «экстракция», «удалять». pulpitis: «пульпит», «каналы», «эндо», «эндодонтия». caries: «кариес», «дырка». missing: «нет зуба», «нет», «отсутствует». healthy: «здоров», «интактный», «без патологии». filling: «под пломбой», «пломба», «запломбирован». crown: «коронка», «под коронкой»."),
+  status: statuses.describe(`Map Russian clinical terms to these statuses. ${synonyms}.`),
 });
 
 export const inputs = {
