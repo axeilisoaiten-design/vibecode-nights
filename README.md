@@ -1,2 +1,41 @@
-# github-workflow-check-20261204-132428
-Private repository for verifying the GitHub workflow on this Mac
+# VoiceDent
+
+MCP-сервер для голосовой записи зубной формулы в VoiceOS. Врач называет номер зуба по FDI и находку, например «тридцать шестой кариес».
+
+| Инструмент | Действие |
+| --- | --- |
+| `mark_tooth(tooth, status)` | Записывает одну отметку в текущую формулу. |
+| `get_chart()` | Возвращает текущую формулу. |
+| `undo_last()` | Отменяет последнее изменение. |
+| `finish_visit()` | Возвращает итоговую формулу для передачи в виджет и справочник команды. |
+
+Каждый инструмент при успехе возвращает в текстовом блоке MCP JSON этой формы.
+
+```json
+{"teeth":{"36":"caries"},"last_changed":"36"}
+```
+
+В пустой карте `last_changed` равен `null`. Сервер принимает номера постоянных зубов 11–18, 21–28, 31–38 и 41–48. Допустимые статусы: `healthy`, `caries`, `filling`, `crown`, `pulpitis`, `extraction`, `missing`.
+
+Синонимы для распознавания берутся из [справочника команды №4](widgets/dental_statuses.json).
+
+## Проверка на Mac
+
+Из корня репозитория запустите команды с установленным Bun.
+
+```sh
+bun install --frozen-lockfile
+bun test
+bun run smoke
+```
+
+Smoke поднимает MCP по stdio с временным файлом состояния. При обычном запуске карта хранится в `~/.voicedent-team/state.json`. Для отдельного прогона задайте путь к ещё не созданному файлу через `DENTAL_VOICE_CHART_STATE_FILE`.
+
+## VoiceOS 0.1.45
+
+Установите зависимости, узнайте путь к Bun через `command -v bun` и абсолютный путь к проекту через `pwd`.
+
+- Для уже созданной интеграции откройте **Apps → Custom → My Apps → VoiceDent → Edit → Command**. В **Launch command** укажите `/путь/к/bun /путь/к/репозиторию/server.ts` и нажмите **Save**.
+- При первом подключении откройте **Apps → Custom → Create**. На проверенном Mac строка **Generate** распознала команду `node /путь/к/VoiceDent.cjs`. Локальный лаунчер запускал Bun с абсолютным путём к `server.ts` и передавал stdio. После подсказки **Looks like an MCP server** нажали **Generate → Done**, затем указали прямую команду Bun в **Launch command**.
+
+Этот путь проверен текстовой командой на предыдущем сервере VoiceDent. Голосовой прогон текущей ветки отслеживается вместе с подключением виджетов команды №4. [Статус интеграции](https://github.com/axeilisoaiten-design/vibecode-nights/issues/2)
