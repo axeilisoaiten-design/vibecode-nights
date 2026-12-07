@@ -21,7 +21,7 @@ export type Chart = Readonly<Partial<Record<ToothNumber, ToothStatus>>>;
 export interface ChartState {
   patient: string;
   teeth: Chart;
-  last_changed: `${ToothNumber}` | null;
+  last_changed: `${ToothNumber}`[];
 }
 
 const teeth: readonly ToothNumber[] = [...JAWS.upper, ...JAWS.lower].sort((a, b) => a - b);

@@ -17,35 +17,72 @@
   },
   "tools": [
     {
-      "name": "mark_tooth",
-      "title": "Отметить зуб",
-      "description": "Record or correct one tooth in the dental chart. For multiple teeth, call separately for each tooth. Use permanent FDI tooth numbers. Normalize spoken ordinals and digit suffixes to integers: «тридцать шестой кариес» or «36-й, дырка» → 36 caries, «сорок седьмой под пломбой» → 47 filling, «восемнадцатого нет» → 18 missing. Follow the status synonyms in the schema. Record only dictated findings.",
+      "name": "start_patient",
+      "title": "Начать приём",
+      "description": "Start a new patient and clear the dental chart and undo history. Use the dictated name if present. «Новый пациент Иванов», «Начни осмотр», «Очисти формулу для нового пациента».",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "tooth": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "Permanent FDI tooth number: 11–18, 21–28, 31–38, or 41–48."
-          },
-          "status": {
+          "name": {
+            "description": "Patient name if dictated. Omit for an unnamed patient.",
             "type": "string",
-            "enum": [
-              "healthy",
-              "caries",
-              "filling",
-              "crown",
-              "pulpitis",
-              "extraction",
-              "missing"
-            ],
-            "description": "Map Russian clinical terms to these statuses. healthy: «здоровый зуб», «интактный зуб», «явных изменений нет», «без патологии». caries: «кариес», «кариозный зуб», «кариозная полость», «поражён кариесом». filling: «пломба», «есть пломба», «зуб запломбирован», «пломбированный зуб». crown: «коронка», «есть коронка», «зуб под коронкой», «покрыт коронкой». pulpitis: «пульпит», «отметить пульпит», «воспаление пульпы». extraction: «на удаление», «под удаление», «удалить зуб», «планируется удаление». missing: «зуб отсутствует», «зуба нет», «зуб удалён», «зуб уже удалили»."
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mark_tooth",
+      "title": "Отметить зубы",
+      "description": "Record or correct all dictated tooth findings in one call. If the dentist names several teeth, include them all in teeth. Use a one-element array for one tooth. Normalize spoken ordinals and digit suffixes to permanent FDI integers. «Тридцать шестой кариес, сорок шестой под удаление», «Сорок седьмой под пломбой», «Восемнадцатого нет». Use each status synonym in the schema. Include note only when the dentist dictates an additional detail.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "teeth": {
+            "minItems": 1,
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tooth": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Permanent FDI tooth number: 11–18, 21–28, 31–38, or 41–48."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "healthy",
+                    "caries",
+                    "filling",
+                    "crown",
+                    "pulpitis",
+                    "extraction",
+                    "missing"
+                  ],
+                  "description": "Map Russian clinical terms to these statuses. healthy: «здоровый зуб», «интактный зуб», «явных изменений нет», «без патологии». caries: «кариес», «кариозный зуб», «кариозная полость», «поражён кариесом». filling: «пломба», «есть пломба», «зуб запломбирован», «пломбированный зуб». crown: «коронка», «есть коронка», «зуб под коронкой», «покрыт коронкой». pulpitis: «пульпит», «отметить пульпит», «воспаление пульпы». extraction: «на удаление», «под удаление», «удалить зуб», «планируется удаление», «экстракция». missing: «зуб отсутствует», «зуба нет», «зуб удалён», «зуб уже удалили»."
+                },
+                "note": {
+                  "description": "Additional clinical detail explicitly dictated for this tooth.",
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "tooth",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "description": "All dictated teeth in one call. Use a one-element array for a single tooth."
           }
         },
         "required": [
-          "tooth",
-          "status"
+          "teeth"
         ],
         "additionalProperties": false
       }
@@ -73,7 +110,7 @@
     {
       "name": "undo_last",
       "title": "Отменить последнее изменение",
-      "description": "Call when the dentist explicitly asks to undo the last edit or revert the last patient change. «Отмени последнее изменение», «Отмени последнюю запись».",
+      "description": "Undo the last tooth batch as one change. «Отмени последнее изменение», «Отмени последнюю запись», «Откати последние отметки». Starting a new patient clears undo history.",
       "inputSchema": {
         "type": "object",
         "properties": {},

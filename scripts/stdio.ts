@@ -6,18 +6,12 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import manifest from "../voiceos.integration.json";
-import type { ChartState } from "../src/domain";
-
-export const demoFindings = [
-  { tooth: 36, status: "caries" },
-  { tooth: 47, status: "filling" },
-  { tooth: 18, status: "missing" },
-  { tooth: 26, status: "pulpitis" },
-];
+import type { SavedChart } from "../src/state";
+import type { inputs } from "../src/inputs";
 
 const requestOptions = { timeout: 5000 };
-type ToolName = "mark_tooth" | "get_chart" | "undo_last" | "finish_visit";
-type DemoResponse = { chart: Pick<ChartState, "teeth" | "last_changed">; widgetHtml: string };
+type ToolName = keyof typeof inputs;
+type DemoResponse = { chart: SavedChart; widgetHtml: string };
 
 export async function withDemoClient<T>(run: (demo: {
   client: () => Client;
@@ -44,15 +38,17 @@ export async function withDemoClient<T>(run: (demo: {
     const result = await client.callTool({ name, arguments: args }, undefined, requestOptions);
     assert.ok(!result.isError, JSON.stringify(result.content));
     assert.ok(Array.isArray(result.content));
-    assert.equal(result.content.length, 1);
-    const [chart] = result.content;
+    assert.equal(result.content.length, 2);
+    const [chart, widgetText] = result.content;
     assert.equal(chart?.type, "text");
     assert.equal(typeof chart?.text, "string");
     const parsed: DemoResponse["chart"] = JSON.parse(chart.text);
-    assert.deepEqual(Object.keys(parsed).sort(), ["last_changed", "teeth"]);
+    assert.deepEqual(Object.keys(parsed).sort(), ["history", "last_changed", "patient", "teeth"]);
 
-    const glance = result.structuredContent?._voiceos_glance as {
-      blocks: { type: string; html: string; height: number; label: string }[];
+    assert.equal(widgetText?.type, "text");
+    assert.equal(typeof widgetText?.text, "string");
+    const { _voiceos_glance: glance } = JSON.parse(widgetText.text) as {
+      _voiceos_glance: { blocks: { type: string; html: string; height: number; label: string }[] };
     };
     assert.deepEqual(glance?.blocks.map(({ type }) => type), ["widget"], name);
     const [widget] = glance.blocks;
@@ -62,7 +58,7 @@ export async function withDemoClient<T>(run: (demo: {
     assert.match(widget.html, /voiceos:resize/);
     const snapshot = widget.html.match(/<script type="application\/json" id="chart-data">([^<]+)<\/script>/);
     assert.ok(snapshot, name);
-    assert.deepEqual(JSON.parse(snapshot[1]), parsed);
+    assert.deepEqual(JSON.parse(snapshot[1]), { teeth: parsed.teeth, last_changed: parsed.last_changed });
     return { chart: parsed, widgetHtml: widget.html };
   }
 
