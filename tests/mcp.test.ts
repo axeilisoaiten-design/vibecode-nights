@@ -27,3 +27,35 @@ test("get_chart and finish_visit return the same chart without creating a visit"
     expect(await Bun.file(stateFile).exists()).toBe(false);
   });
 });
+
+test("the card confirms a successful start, batch and undo in Russian", async () => {
+  await withDemoClient(async ({ call }) => {
+    const start = await call("start_patient", { name: "Иванов" });
+    expect(start.widgetHtml).toContain("Новый осмотр начат.");
+    const teeth = [{ tooth: 36, status: "caries" }, { tooth: 46, status: "extraction" }];
+    const batch = await call("mark_tooth", { teeth });
+    expect(batch.widgetHtml).toContain("Отмечено: 36 — кариес, 46 — к удалению.");
+    expect(batch.chart.teeth).toEqual({ 36: "caries", 46: "extraction" });
+    const repeated = await call("mark_tooth", { teeth });
+    expect(repeated.chart).toEqual(batch.chart);
+    expect(repeated.widgetHtml).toContain("Эти отметки уже есть в карте.");
+    const undo = await call("undo_last");
+    expect(undo.widgetHtml).toContain("Последнее изменение отменено.");
+    expect(undo.chart).toEqual(start.chart);
+  });
+});
+
+test("finish_visit shows a preliminary plan from the current chart without saving an archive", async () => {
+  await withDemoClient(async ({ call, stateFile }) => {
+    await call("start_patient", { name: "Иванов" });
+    const batch = await call("mark_tooth", {
+      teeth: [{ tooth: 36, status: "caries" }, { tooth: 46, status: "extraction" }],
+    });
+    const persisted = await Bun.file(stateFile).text();
+    const finish = await call("finish_visit");
+    expect(finish.chart).toEqual(batch.chart);
+    expect(finish.widgetHtml.includes("window.renderPlan =")).toBe(true);
+    expect(finish.widgetHtml).toContain('id="visit-saved" class="save-badge" role="status" hidden');
+    expect(await Bun.file(stateFile).text()).toBe(persisted);
+  });
+});
